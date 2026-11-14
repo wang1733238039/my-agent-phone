@@ -38,6 +38,13 @@ import type { TraceSnapshotItem, TraceSnapshotValue } from './desktop-trace-nati
 // Observed builds are a validation record, not an allowlist for starting the Host.
 export const desktopBuilds = ['26.930.61225', '26.1002.52244'];
 
+// Explicit wire profiles, not application build labels. Profile 13 retains the
+// revisioned snapshot/Immer-patch envelope and canonical turn history; its
+// acceptedTextChanges field is an optional transcript-cache optimization.
+export function supportsDesktopStreamVersion(value: unknown): value is 11 | 13 {
+  return value === 11 || value === 13;
+}
+
 /** Optional acceptance metadata. Build labels never decide runtime availability. */
 export function readMacDesktopVersion(): string {
   try {
@@ -951,9 +958,11 @@ export function inspectDesktopArchive(path: string): { version: string; asarSha2
       transport ||=
         value.includes('codex-ipc') && value.includes('win32') && value.includes('ipc.sock');
       profile ||=
-        /"thread-stream-state-changed":11/.test(value) &&
-        /"thread-follower-start-turn":2/.test(value) &&
-        /"thread-follower-interrupt-turn":4/.test(value);
+        supportsDesktopStreamVersion(
+          Number(/"thread-stream-state-changed"\s*:\s*(\d+)(?=\s*[,}])/.exec(value)?.[1]),
+        ) &&
+        /"thread-follower-start-turn"\s*:\s*2(?=\s*[,}])/.test(value) &&
+        /"thread-follower-interrupt-turn"\s*:\s*4(?=\s*[,}])/.test(value);
       // Keep validating later selected entries even after finding the profile.
     }
     if (!transport || !profile) throw new Error('Desktop protocol profile not recognized');

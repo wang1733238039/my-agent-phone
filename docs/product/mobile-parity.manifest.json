@@ -21308,6 +21308,18 @@
       "files": {
         "apps/android/src/androidTest/kotlin/com/agenthub/android/NativePr3RunningReadLiveTest.kt": "2eb687d617e248b37a6c9631f194d52a4d31e3b5c9732519f7d186000f49c720"
       }
+    },
+    {
+      "id": "desktop-stream13-profile-20261114",
+      "baseCommit": "d4e247ef453b7df80c8184a7bcfb08a67c6c61ef",
+      "features": ["F02", "F03", "F17", "F31"],
+      "summary": "Support inspected desktop stream profiles 11 and 13 at both archive and live IPC boundaries; reject unknown versions and preserve exact-owner canonical history and patch validation. Windows isolated read-only acceptance is distinct from formal deployment and mobile tests.",
+      "files": {
+        "packages/codex-adapter/src/desktop-ipc.ts": "565fe039c0ceeb664577bad50309e6e8d579699f5f65a20d84fcf931f522ae41",
+        "packages/codex-adapter/src/desktop-platform.ts": "cf8a8eb2fe006c559736cebd29b49f738a9c0c31c826003266842363ff3a4c72",
+        "scripts/desktop-platform-smoke.mjs": "f873f61cc72afe9a8d30df83f2c93b896cbdeaaa4a954d9bd76dd5a8560c4622",
+        "scripts/desktop-stream-profile.test.mjs": "58b1c7ca63413c0ea8a0b0b5914fc12b200a5afed1837cd70fdff950574cf557"
+      }
     }
   ]
 }

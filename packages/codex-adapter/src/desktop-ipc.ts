@@ -20,6 +20,7 @@ import { DesktopLiveWindow, type DesktopLiveObservation } from './desktop-live-w
 import { configuredPermissionSettings, permissionSettings } from './generation-settings.js';
 import {
   openWindowsDesktopPipe,
+  supportsDesktopStreamVersion,
   windowsDesktopPipe,
   type WindowsDesktopIdentity,
 } from './desktop-platform.js';
@@ -33,7 +34,8 @@ import {
 } from './runtime.js';
 
 // Experimental desktop coordination protocol, isolated from the public app-server RPC.
-// This profile was inspected and verified against this desktop build, not promised by OpenAI.
+// The legacy default is retained for fixtures. Supported wire profiles are
+// shared with archive inspection; application versions never grant readiness.
 export const desktopProfile = { version: '26.1002.52244', streamVersion: 11 };
 export { desktopBuilds } from './desktop-platform.js';
 const versions: Record<string, number> = {
@@ -495,7 +497,7 @@ export class DesktopIpc {
         change = object(params.change);
       if (this.owners.get(id) !== message.sourceClientId) {
         if (
-          message.version === desktopProfile.streamVersion &&
+          supportsDesktopStreamVersion(message.version) &&
           /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
         )
           // A different source is only a discovery hint. The original desktop
@@ -503,7 +505,7 @@ export class DesktopIpc {
           this.onDiscovered(id);
         return;
       }
-      if (message.version !== desktopProfile.streamVersion) {
+      if (!supportsDesktopStreamVersion(message.version)) {
         this.invalidate(id);
         return;
       }
