@@ -47,7 +47,7 @@
     <string name="product_9a0ea7ebe582c843a07e1019" formatted="false">"APNs accepted delivery; display on the phone depends on the system"</string>
     <string name="product_ce4458385d8248fac3304024" formatted="false">"APNs registration failed (%@ · %@)"</string>
     <string name="product_b446aeecc9ddcbc247d7ebba" formatted="false">"APNs device registered"</string>
-    <string name="product_dd254be20ba5de1bdc6170b0" formatted="false">"Agent Hub test notification"</string>
+    <string name="product_673114bf2a69954324a20887" formatted="false">"My Agent Phone test notification"</string>
     <string name="product_f95f46d60f486ab9bdf4af6c" formatted="false">"Agent clients"</string>
     <string name="product_47e40f84e3d7df7eecc2a5eb" formatted="false">"The Agent has no exact development or acceptance mapping. Content was not submitted; check project settings first."</string>
     <string name="product_7fe8a8a8733dfcbde1b7469e" formatted="false">"The Agent has no actual execution mapping for this project. Authorization was not updated."</string>
@@ -85,7 +85,7 @@
     <string name="product_53db3d56df6ff7a82d2ca231" formatted="false">"Upload draft attachments"</string>
     <string name="product_0df155bf1f19760dafd0b14e" formatted="false">"Uploading attachment %@/%@ · %@"</string>
     <string name="product_b7f47dd83cb51b0a87ac0a79" formatted="false">"Uploading first-message attachment %@/%@ · %@"</string>
-    <string name="product_c51c0e301e9685724165e7bc" formatted="false">"Work can proceed in three stages:\n\n1. **Connect a computer**: discover and add clients on the same local network.\n2. **Organize tasks**: browse conversations by project, continue existing work, or start a new task.\n3. **Review results**: check replies and tool progress, and handle operations needing confirmation.\n\nThe current project is **Agent Hub**. Switching computers opens that computer\'s projects and conversations.\n\nThis is a local interface demo. Nothing is sent to a computer or AI service."</string>
+    <string name="product_e8d05f2e746cde9f5ff7f65f" formatted="false">"Work can proceed in three stages:\n\n1. **Connect a computer**: discover and add clients on the same local network.\n2. **Organize tasks**: browse conversations by project, continue existing work, or start a new task.\n3. **Review results**: check replies and tool progress, and handle operations needing confirmation.\n\nThe current project is **My Agent Phone**. Switching computers opens that computer\'s projects and conversations.\n\nThis is a local interface demo. Nothing is sent to a computer or AI service."</string>
     <string name="product_f82c68c72b8f9acaf14af557" formatted="false">"Next question"</string>
     <string name="product_4673a2306165612576462979" formatted="false">"Download"</string>
     <string name="product_17cc4375f6907abac0cf2279" formatted="false">"Download and preview "</string>
@@ -265,7 +265,7 @@
     <string name="product_22afa9ea735c48eaa9304785" formatted="false">"Branch result unconfirmed"</string>
     <string name="product_14a6a4587985393dd817edcd" formatted="false">"Switch client, %@, %@"</string>
     <string name="product_52c36037b070288031caae01" formatted="false">"Switch clients to view projects and conversations."</string>
-    <string name="product_a538755106f58021d591c6b4" formatted="false">"Export before changing signing teams and keep the password safe. Agent Hub can import encrypted Codex Manage backups to restore connections, drafts, attachments, and unconfirmed receipts. Files are saved only where you choose. Import into a new installation before adding real computers; enable notifications again afterward."</string>
+    <string name="product_321153290326a683b3a4d559" formatted="false">"Export before changing signing teams and keep the password safe. My Agent Phone can import encrypted backups from the older Codex Manage app to restore connections, drafts, attachments, and unconfirmed receipts. Files are saved only where you choose. Import into a new installation before adding real computers; enable notifications again afterward."</string>
     <string name="product_aedd6814ff8c516cb8815410" formatted="false">"List"</string>
     <string name="product_d2ff17f44817a3d71c26398c" formatted="false">"Task creation"</string>
     <string name="product_acb94b8ea003a8da35d1639b" formatted="false">"Creation association not saved"</string>
@@ -1174,7 +1174,7 @@
     <string name="product_f6ae40dcd843c5b82d129956" formatted="false">"Approve directory access on the EasyWork desktop, then try again."</string>
     <string name="product_8e5a183bc3d877658470a403" formatted="false">"Import migration files into a new installation before adding real computers. Existing connections were not changed."</string>
     <string name="product_6ab4adf84d7762476784826f" formatted="false">"Check its identity in service settings. New submissions and dispatches are paused; the original service remains bound."</string>
-    <string name="product_5424c6d1f820721486824c69" formatted="false">"Allow Agent Hub notifications in system settings."</string>
+    <string name="product_1cac6868f597cbd4e25bb1f0" formatted="false">"Allow My Agent Phone notifications in system settings."</string>
     <string name="product_6a5418e8644df0b4c8e58c8d" formatted="false">"Enter the computer\'s local network or VPN address"</string>
     <string name="product_c92a6e54641f494f03c74016" formatted="false">"Open to verify the business alert"</string>
     <string name="product_a115c9b65ce280ac2cdae22f" formatted="false">"Scan or paste the desktop\'s local network pairing QR code"</string>
@@ -1601,9 +1601,9 @@
     <string name="product_60ba47ec1fbb5d65539b207b" formatted="false">"Discard shared files"</string>
     <string name="product_b91eaa3c85bdfd9772793830" formatted="false">"Files from other apps"</string>
     <string name="product_a1fbc42b29698a9b7b28cd4b" formatted="false">"Add later"</string>
-    <string name="product_f9c44c0be5393850dbed6d78" formatted="false">"Add to Agent Hub"</string>
-    <string name="product_76e5ca16926e716d1f6ab2ed" formatted="false">"Saved. Return to Agent Hub, select a chat, and add the files to its draft."</string>
-    <string name="product_04060bbd988d2df57b1ff610" formatted="false">"Files stay on your phone. Return to Agent Hub to add them to a chat draft. They are uploaded only when you send."</string>
+    <string name="product_71aa8b2b34dcf32e8e17e58f" formatted="false">"Add to My Agent Phone"</string>
+    <string name="product_5d19e1d41e8872319309cbe5" formatted="false">"Saved. Return to My Agent Phone, select a chat, and add the files to its draft."</string>
+    <string name="product_838c65872d9b9d29f9c91bb8" formatted="false">"Files stay on your phone. Return to My Agent Phone to add them to a chat draft. They are uploaded only when you send."</string>
     <string name="product_81abf28f67d22fc2bad66933" formatted="false">"Current computer settings"</string>
     <string name="product_fb888d412def1d1b169ddd48" formatted="false">"Next message"</string>
     <string name="product_348ab6a270d788ed6af46bdd" formatted="false">"These choices apply to your next message. Current computer settings stay unchanged until you send."</string>

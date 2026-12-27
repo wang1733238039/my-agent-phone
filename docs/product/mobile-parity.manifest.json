@@ -26339,6 +26339,31 @@
       "files": {
         "scripts/mobile/gradle.mjs": "01e54ac01e3eee7a453d608425ce6cce1286805627779b38868f4da45a2dc9a2"
       }
+    },
+    {
+      "id": "my-agent-phone-native-brand-20261227",
+      "baseCommit": "6d1b286",
+      "features": [
+        "F51",
+        "F56",
+        "F71"
+      ],
+      "summary": "Aligned Android and iOS visible labels and attachment-extension copy with My Agent Phone",
+      "files": {
+        "apps/android/src/androidTest/assets/localization-catalog.json": "489f9097fe3197c2560915436b329ff0c3baaf65f66998f55f13f90479cd5cfe",
+        "apps/android/src/main/res/values-zh/product_strings.xml": "da1fdce06fbd660d72e6c02bc214acd524f8d884364b49c2ac8041ae37373187",
+        "apps/android/src/main/res/values/product_strings.xml": "7497d4e74ae5a5c302f929b229df51f5c2602aec64bdfdc04968bd6e052c822d",
+        "apps/android/src/main/kotlin/com/agenthub/android/AppUpdateIdentity.kt": "42f215afc11d4b647d94c4410126070e489d9d02a2339a610271bd78b574534f",
+        "apps/android/src/main/kotlin/com/agenthub/android/AppUpdateManager.kt": "5df85680e1a6a262d225ad1808f6ee15ad7b919a54adb6d9305e013e86dd5111",
+        "apps/android/src/test/kotlin/com/agenthub/android/AppUpdateIdentityTest.kt": "39823e6108297c08a3f1096993830bf81702d8089b8307180b9b98594281045e",
+        "apps/android/version.properties": "a7cf11c659091b50d41833ccba89867a4201b68a16e8aa5b11ad21744ee42ade",
+        "apps/ios/AttachmentAction/AttachmentActionViewController.swift": "bc14618c9a9d3b7118b336b3bd2b8df81b51658977b456cac2e7df4c8ae6ee3d",
+        "apps/ios/AttachmentAction/en.lproj/InfoPlist.strings": "2efe01b193370c09ed96b55fb5e504ae63023a42bdd8aca31eaaae6133c67e3e",
+        "apps/ios/AttachmentAction/zh-Hans.lproj/InfoPlist.strings": "d86feb7a04ab2edf60bd01f44e49049f78f0d13808822442905eb58fb2a56bd5",
+        "apps/ios/AttachmentAction/Info.plist": "eac7ac6176640a8a1313ec68c972be39e3955991a2fcbd7bf75506e8ad7d0ac2",
+        "apps/ios/Resources/en.lproj/Localizable.strings": "795c9fc96501cf985db9de36629233a0f792be43af1899896e1a4378c87a94bc",
+        "apps/ios/Resources/zh-Hans.lproj/Localizable.strings": "7ae39068415a0e7c3f2af2f38c5cc270de5cdf8c8a1a73591894125183dab216"
+      }
     }
   ]
 }

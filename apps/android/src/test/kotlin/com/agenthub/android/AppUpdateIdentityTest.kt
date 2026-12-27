@@ -8,6 +8,13 @@ class AppUpdateIdentityTest {
     private val personal = "com.codexmobile.personal.debug"
     private val legacyBody = "Candidate\n\ncodex-mobile-application-id: $legacy\n"
 
+    @Test fun bothAppIdentitiesReadTheUnifiedProductReleaseFeed() {
+        assertEquals(
+            "https://api.github.com/repos/wang1733238039/my-agent-phone/releases?per_page=10",
+            MY_AGENT_PHONE_RELEASES_URL,
+        )
+    }
+
     @Test fun legacyCandidateIsNotOfferedToPersonalApp() {
         assertFalse(updateReleaseMatchesApplication(legacyBody, personal, false))
         assertTrue(updateReleaseMatchesApplication(legacyBody, legacy, true))

@@ -13,7 +13,9 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 const env = { ...process.env };
-env.GRADLE_USER_HOME ??= resolve(root, '.local/gradle-home');
+env.GRADLE_USER_HOME ??= local.gradleUserHome
+  ? resolve(root, local.gradleUserHome)
+  : resolve(root, '.local/gradle-home');
 env.JAVA_HOME ??= local.javaHome;
 if (!env.JAVA_HOME && process.platform === 'darwin')
   env.JAVA_HOME = execFileSync('/usr/libexec/java_home', ['-v', '17'], { encoding: 'utf8' }).trim();

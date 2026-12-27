@@ -1,22 +1,22 @@
 # My Agent Phone
 
-这是 My Agent Phone 统一源码仓库的一部分，基于
-[wang1733238039/agent-hub](https://github.com/wang1733238039/agent-hub) 的个人 Fork，
-并保留 Agent Hub 上游 MIT 许可和完整 Git 历史。原生 App、电脑 Host 与 Relay 在本目录中维护；
-手机网页位于 [`apps/web`](apps/web/README.md)。
+这是 My Agent Phone 的统一源码仓库，包含手机网页、iOS/Android App、电脑 Host、Relay
+和共享协议。原生项目承接 [Agent Hub 个人 Fork](https://github.com/wang1733238039/agent-hub)
+的 MIT 许可与完整历史；网页按其 AGPL-3.0-only 许可保留在 [`apps/web`](apps/web/README.md)。
 
 此仓还保留上游项目名、版本和验收记录作为来源与历史说明。网页与原生 App 当前仍使用
-各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。
+各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。统一后的 `main`
+尚未推送到个人 GitHub 远端。
 以下是保留的上游说明，其下载链接和验收记录属于上游，不代表本分支的安装包或实测结果。
 
 ## 本分支下载与使用
 
-| 平台    | 当前交付                                                               |
-| ------- | ---------------------------------------------------------------------- |
-| Android | 本轮同步源码；未发布新 APK。Android 8.0+，构建方法见下文               |
-| iPhone  | iOS Simulator 编译通过；真机需自己的签名和设备授权，暂未提供可安装 IPA |
+| 平台    | 当前交付                                                             |
+| ------- | -------------------------------------------------------------------- |
+| Android | 0.2.0-dev debug APK 已构建并在 API 35 模拟器启动；正式签名发布待完成 |
+| iPhone  | 当前 Windows 环境缺少 Xcode；尚未构建 My Agent Phone 安装包          |
 
-[个人仓库版本发布页](https://github.com/wang1733238039/agent-hub/releases) ·
+[Android 0.2.0-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.0-dev) ·
 [安装、连接和语音说明](docs/personal-voice-call.md)
 
 电话图标用于连续语音：说话、原对话执行、朗读本轮回复，再听下一句；提供按钮打断。
@@ -26,12 +26,12 @@
 本分支源码：
 
 ```sh
-git clone https://github.com/wang1733238039/agent-hub.git
-cd agent-hub
+git clone https://github.com/wang1733238039/my-agent-phone.git
+cd my-agent-phone
 pnpm install --frozen-lockfile
 ```
 
-# Agent Hub（上游说明）
+# My Agent Phone 使用说明
 
 **在手机上一键切换多台电脑、多种 Agent 客户端。**
 
@@ -39,10 +39,10 @@ pnpm install --frozen-lockfile
 
 **没有 Codex 也可以使用**：先下载并安装我们的桌面 Agent 客户端 **EasyWork**，再通过 Agent Hub 在手机上连接和管理。**[下载 EasyWork](https://aise.si)**。
 
-| 平台        | 下载                                                                                                                                                                                                                                                                 | 源码与本地构建                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Android** | [下载预览版 APK](https://github.com/easyaigc/agent-hub/releases/download/v0.1.0-android-preview.1/agent-hub-0.1.0-android-preview.1.apk)（Android 8.0+，开发签名） · [版本说明与校验值](https://github.com/easyaigc/agent-hub/releases/tag/v0.1.0-android-preview.1) | [Android 源码与构建说明](apps/android/README.md)                    |
-| **iOS**     | **App Store 即将发布**                                                                                                                                                                                                                                               | [iOS 源码](apps/ios) · [本地构建与安装](#本地构建-ios)（iOS 17.0+） |
+| 平台        | 下载                                                                                                                                                                    | 源码与本地构建                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Android** | [My Agent Phone 0.2.0-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.0-dev)（开发签名） · [Android 源码与构建说明](apps/android/README.md) |
+| **iOS**     | **源码可用，当前未构建或发布**                                                                                                                                          | [iOS 源码](apps/ios) · [本地构建与安装](#本地构建-ios)（iOS 17.0+） |
 
 ## 核心特点
 
@@ -130,7 +130,7 @@ Host 的正式连接、能力配置与故障排查见[运行指南](docs/runtime
 
 ### 本地构建 iOS
 
-App Store 版本即将发布，当前可从源码本地构建。完成上面的依赖安装后，在仓库根目录执行：
+My Agent Phone iOS 安装包尚未构建或上架。需要运行 macOS 与 Xcode，再完成本地构建：
 
 ```bash
 pnpm build:ios

@@ -34,15 +34,15 @@ private struct AttachmentActionView: View {
         ForEach(Array(providers.enumerated()), id: \.offset) { _, provider in
           Label(provider.suggestedName ?? NSLocalizedString("附件", comment: ""), systemImage: "doc")
         }
-        Text(saved ? NSLocalizedString("已保存。返回 Agent Hub，选择聊天后添加到草稿。", comment: "")
-          : NSLocalizedString("文件仅保存在手机，返回 Agent Hub 后添加到聊天草稿，发送时才上传。", comment: ""))
+        Text(saved ? NSLocalizedString("已保存。返回 My Agent Phone，选择聊天后添加到草稿。", comment: "")
+          : NSLocalizedString("文件仅保存在手机，返回 My Agent Phone 后添加到聊天草稿，发送时才上传。", comment: ""))
           .foregroundStyle(.secondary)
         if let failure { Text(failure).foregroundStyle(.red) }
         if saving { ProgressView() }
         if saved {
           Button(NSLocalizedString("完成", comment: ""), action: finish)
         } else {
-          Button(NSLocalizedString("添加到 Agent Hub", comment: "")) {
+          Button(NSLocalizedString("添加到 My Agent Phone", comment: "")) {
             saving = true; failure = nil
             Task {
               defer { saving = false }
@@ -56,7 +56,7 @@ private struct AttachmentActionView: View {
           }.disabled(saving).accessibilityIdentifier("external-action-save")
         }
       }
-      .navigationTitle(NSLocalizedString("添加到 Agent Hub", comment: ""))
+      .navigationTitle(NSLocalizedString("添加到 My Agent Phone", comment: ""))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .cancellationAction) {
         Button(NSLocalizedString("取消", comment: ""), action: cancel).disabled(saving || saved)

@@ -46,7 +46,7 @@
 "APNs 已接受，手机展示需由系统确认" = "APNs accepted delivery; display on the phone depends on the system";
 "APNs 注册失败（%@ · %@）" = "APNs registration failed (%@ · %@)";
 "APNs 设备已注册" = "APNs device registered";
-"Agent Hub 测试通知" = "Agent Hub test notification";
+"My Agent Phone 测试通知" = "My Agent Phone test notification";
 "Agent 客户端" = "Agent clients";
 "Agent 尚无准确开发／验收映射；未提交内容，请先核对项目设置" = "The Agent has no exact development or acceptance mapping. Content was not submitted; check project settings first.";
 "Agent 尚无当前项目的实际执行映射，授权未更新" = "The Agent has no actual execution mapping for this project. Authorization was not updated.";
@@ -84,7 +84,7 @@
 "上传草稿附件" = "Upload draft attachments";
 "上传附件 %@/%@ · %@" = "Uploading attachment %@/%@ · %@";
 "上传首条附件 %@/%@ · %@" = "Uploading first-message attachment %@/%@ · %@";
-"下一步可以按三个阶段推进：\n\n1. **连接电脑**：在同一局域网中自动发现并添加客户端。\n2. **组织任务**：按项目浏览对话，继续已有工作或新建任务。\n3. **查看结果**：检查回复和工具进度，处理需要确认的操作。\n\n当前项目为 **Agent Hub**。切换电脑后，会进入对应电脑上的项目与对话。\n\n这是本地界面示例，不会向电脑或 AI 服务发送内容。" = "Work can proceed in three stages:\n\n1. **Connect a computer**: discover and add clients on the same local network.\n2. **Organize tasks**: browse conversations by project, continue existing work, or start a new task.\n3. **Review results**: check replies and tool progress, and handle operations needing confirmation.\n\nThe current project is **Agent Hub**. Switching computers opens that computer's projects and conversations.\n\nThis is a local interface demo. Nothing is sent to a computer or AI service.";
+"下一步可以按三个阶段推进：\n\n1. **连接电脑**：在同一局域网中自动发现并添加客户端。\n2. **组织任务**：按项目浏览对话，继续已有工作或新建任务。\n3. **查看结果**：检查回复和工具进度，处理需要确认的操作。\n\n当前项目为 **My Agent Phone**。切换电脑后，会进入对应电脑上的项目与对话。\n\n这是本地界面示例，不会向电脑或 AI 服务发送内容。" = "Work can proceed in three stages:\n\n1. **Connect a computer**: discover and add clients on the same local network.\n2. **Organize tasks**: browse conversations by project, continue existing work, or start a new task.\n3. **Review results**: check replies and tool progress, and handle operations needing confirmation.\n\nThe current project is **My Agent Phone**. Switching computers opens that computer's projects and conversations.\n\nThis is a local interface demo. Nothing is sent to a computer or AI service.";
 "下一题" = "Next question";
 "下载" = "Download";
 "下载并预览 " = "Download and preview ";
@@ -264,7 +264,7 @@
 "分支结果待确认" = "Branch result unconfirmed";
 "切换客户端，%@，%@" = "Switch client, %@, %@";
 "切换客户端，查看项目和对话。" = "Switch clients to view projects and conversations.";
-"切换签名团队前先导出，并妥善保存密码。Agent Hub 可导入原 Codex Manage 的加密备份，恢复连接、草稿、附件及未确认回执。文件只通过你选择的位置保存；导入适用于尚未添加真实电脑的新安装，导入后需重新开启通知。" = "Export before changing signing teams and keep the password safe. Agent Hub can import encrypted Codex Manage backups to restore connections, drafts, attachments, and unconfirmed receipts. Files are saved only where you choose. Import into a new installation before adding real computers; enable notifications again afterward.";
+"切换签名团队前先导出，并妥善保存密码。My Agent Phone 可导入旧版 Codex Manage 的加密备份，恢复连接、草稿、附件及未确认回执。文件只通过你选择的位置保存；导入适用于尚未添加真实电脑的新安装，导入后需重新开启通知。" = "Export before changing signing teams and keep the password safe. My Agent Phone can import encrypted backups from the older Codex Manage app to restore connections, drafts, attachments, and unconfirmed receipts. Files are saved only where you choose. Import into a new installation before adding real computers; enable notifications again afterward.";
 "列表" = "List";
 "创建任务" = "Task creation";
 "创建关联未保存" = "Creation association not saved";
@@ -1173,7 +1173,7 @@
 "请在 EasyWork 桌面确认目录授权，然后重试。" = "Approve directory access on the EasyWork desktop, then try again.";
 "请在尚未添加真实电脑的新安装中导入迁移文件，现有连接未更改。" = "Import migration files into a new installation before adding real computers. Existing connections were not changed.";
 "请在服务设置核对身份。新提交与派发已暂停，原主服务保持绑定。" = "Check its identity in service settings. New submissions and dispatches are paused; the original service remains bound.";
-"请在系统设置中允许 Agent Hub 的通知。" = "Allow Agent Hub notifications in system settings.";
+"请在系统设置中允许 My Agent Phone 的通知。" = "Allow My Agent Phone notifications in system settings.";
 "请填写局域网或 VPN 电脑地址" = "Enter the computer's local network or VPN address";
 "请打开核对业务提醒" = "Open to verify the business alert";
 "请扫描或粘贴桌面的局域网配对二维码" = "Scan or paste the desktop's local network pairing QR code";
@@ -1696,11 +1696,11 @@
 
 "稍后添加" = "Add later";
 
-"添加到 Agent Hub" = "Add to Agent Hub";
+"添加到 My Agent Phone" = "Add to My Agent Phone";
 
-"已保存。返回 Agent Hub，选择聊天后添加到草稿。" = "Saved. Return to Agent Hub, select a chat, and add the files to its draft.";
+"已保存。返回 My Agent Phone，选择聊天后添加到草稿。" = "Saved. Return to My Agent Phone, select a chat, and add the files to its draft.";
 
-"文件仅保存在手机，返回 Agent Hub 后添加到聊天草稿，发送时才上传。" = "Files stay on your phone. Return to Agent Hub to add them to a chat draft. They are uploaded only when you send.";
+"文件仅保存在手机，返回 My Agent Phone 后添加到聊天草稿，发送时才上传。" = "Files stay on your phone. Return to My Agent Phone to add them to a chat draft. They are uploaded only when you send.";
 
 "电脑当前设置" = "Current computer settings";
 

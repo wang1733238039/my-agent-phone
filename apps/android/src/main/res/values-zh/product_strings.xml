@@ -47,7 +47,7 @@
     <string name="product_9a0ea7ebe582c843a07e1019" formatted="false">"APNs 已接受，手机展示需由系统确认"</string>
     <string name="product_ce4458385d8248fac3304024" formatted="false">"APNs 注册失败（%@ · %@）"</string>
     <string name="product_b446aeecc9ddcbc247d7ebba" formatted="false">"APNs 设备已注册"</string>
-    <string name="product_dd254be20ba5de1bdc6170b0" formatted="false">"Agent Hub 测试通知"</string>
+    <string name="product_673114bf2a69954324a20887" formatted="false">"My Agent Phone 测试通知"</string>
     <string name="product_f95f46d60f486ab9bdf4af6c" formatted="false">"Agent 客户端"</string>
     <string name="product_47e40f84e3d7df7eecc2a5eb" formatted="false">"Agent 尚无准确开发／验收映射；未提交内容，请先核对项目设置"</string>
     <string name="product_7fe8a8a8733dfcbde1b7469e" formatted="false">"Agent 尚无当前项目的实际执行映射，授权未更新"</string>
@@ -85,7 +85,7 @@
     <string name="product_53db3d56df6ff7a82d2ca231" formatted="false">"上传草稿附件"</string>
     <string name="product_0df155bf1f19760dafd0b14e" formatted="false">"上传附件 %@/%@ · %@"</string>
     <string name="product_b7f47dd83cb51b0a87ac0a79" formatted="false">"上传首条附件 %@/%@ · %@"</string>
-    <string name="product_c51c0e301e9685724165e7bc" formatted="false">"下一步可以按三个阶段推进：\n\n1. **连接电脑**：在同一局域网中自动发现并添加客户端。\n2. **组织任务**：按项目浏览对话，继续已有工作或新建任务。\n3. **查看结果**：检查回复和工具进度，处理需要确认的操作。\n\n当前项目为 **Agent Hub**。切换电脑后，会进入对应电脑上的项目与对话。\n\n这是本地界面示例，不会向电脑或 AI 服务发送内容。"</string>
+    <string name="product_e8d05f2e746cde9f5ff7f65f" formatted="false">"下一步可以按三个阶段推进：\n\n1. **连接电脑**：在同一局域网中自动发现并添加客户端。\n2. **组织任务**：按项目浏览对话，继续已有工作或新建任务。\n3. **查看结果**：检查回复和工具进度，处理需要确认的操作。\n\n当前项目为 **My Agent Phone**。切换电脑后，会进入对应电脑上的项目与对话。\n\n这是本地界面示例，不会向电脑或 AI 服务发送内容。"</string>
     <string name="product_f82c68c72b8f9acaf14af557" formatted="false">"下一题"</string>
     <string name="product_4673a2306165612576462979" formatted="false">"下载"</string>
     <string name="product_17cc4375f6907abac0cf2279" formatted="false">"下载并预览 "</string>
@@ -265,7 +265,7 @@
     <string name="product_22afa9ea735c48eaa9304785" formatted="false">"分支结果待确认"</string>
     <string name="product_14a6a4587985393dd817edcd" formatted="false">"切换客户端，%@，%@"</string>
     <string name="product_52c36037b070288031caae01" formatted="false">"切换客户端，查看项目和对话。"</string>
-    <string name="product_a538755106f58021d591c6b4" formatted="false">"切换签名团队前先导出，并妥善保存密码。Agent Hub 可导入原 Codex Manage 的加密备份，恢复连接、草稿、附件及未确认回执。文件只通过你选择的位置保存；导入适用于尚未添加真实电脑的新安装，导入后需重新开启通知。"</string>
+    <string name="product_321153290326a683b3a4d559" formatted="false">"切换签名团队前先导出，并妥善保存密码。My Agent Phone 可导入旧版 Codex Manage 的加密备份，恢复连接、草稿、附件及未确认回执。文件只通过你选择的位置保存；导入适用于尚未添加真实电脑的新安装，导入后需重新开启通知。"</string>
     <string name="product_aedd6814ff8c516cb8815410" formatted="false">"列表"</string>
     <string name="product_d2ff17f44817a3d71c26398c" formatted="false">"创建任务"</string>
     <string name="product_acb94b8ea003a8da35d1639b" formatted="false">"创建关联未保存"</string>
@@ -1174,7 +1174,7 @@
     <string name="product_f6ae40dcd843c5b82d129956" formatted="false">"请在 EasyWork 桌面确认目录授权，然后重试。"</string>
     <string name="product_8e5a183bc3d877658470a403" formatted="false">"请在尚未添加真实电脑的新安装中导入迁移文件，现有连接未更改。"</string>
     <string name="product_6ab4adf84d7762476784826f" formatted="false">"请在服务设置核对身份。新提交与派发已暂停，原主服务保持绑定。"</string>
-    <string name="product_5424c6d1f820721486824c69" formatted="false">"请在系统设置中允许 Agent Hub 的通知。"</string>
+    <string name="product_1cac6868f597cbd4e25bb1f0" formatted="false">"请在系统设置中允许 My Agent Phone 的通知。"</string>
     <string name="product_6a5418e8644df0b4c8e58c8d" formatted="false">"请填写局域网或 VPN 电脑地址"</string>
     <string name="product_c92a6e54641f494f03c74016" formatted="false">"请打开核对业务提醒"</string>
     <string name="product_a115c9b65ce280ac2cdae22f" formatted="false">"请扫描或粘贴桌面的局域网配对二维码"</string>
@@ -1601,9 +1601,9 @@
     <string name="product_60ba47ec1fbb5d65539b207b" formatted="false">"丢弃共享文件"</string>
     <string name="product_b91eaa3c85bdfd9772793830" formatted="false">"来自其他应用的附件"</string>
     <string name="product_a1fbc42b29698a9b7b28cd4b" formatted="false">"稍后添加"</string>
-    <string name="product_f9c44c0be5393850dbed6d78" formatted="false">"添加到 Agent Hub"</string>
-    <string name="product_76e5ca16926e716d1f6ab2ed" formatted="false">"已保存。返回 Agent Hub，选择聊天后添加到草稿。"</string>
-    <string name="product_04060bbd988d2df57b1ff610" formatted="false">"文件仅保存在手机，返回 Agent Hub 后添加到聊天草稿，发送时才上传。"</string>
+    <string name="product_71aa8b2b34dcf32e8e17e58f" formatted="false">"添加到 My Agent Phone"</string>
+    <string name="product_5d19e1d41e8872319309cbe5" formatted="false">"已保存。返回 My Agent Phone，选择聊天后添加到草稿。"</string>
+    <string name="product_838c65872d9b9d29f9c91bb8" formatted="false">"文件仅保存在手机，返回 My Agent Phone 后添加到聊天草稿，发送时才上传。"</string>
     <string name="product_81abf28f67d22fc2bad66933" formatted="false">"电脑当前设置"</string>
     <string name="product_fb888d412def1d1b169ddd48" formatted="false">"下次发送"</string>
     <string name="product_348ab6a270d788ed6af46bdd" formatted="false">"以下选择用于下次发送，发送前不会修改电脑当前设置。"</string>

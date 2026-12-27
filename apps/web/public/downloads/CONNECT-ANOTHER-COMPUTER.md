@@ -16,7 +16,7 @@
 可以直接从 GitHub 克隆本项目，或下载对应版本压缩包：
 
 ```sh
-git clone https://github.com/wang1733238039/codex-phone.git
+git clone https://github.com/wang1733238039/my-agent-phone.git
 cd codex-phone
 npm ci --ignore-scripts
 ```

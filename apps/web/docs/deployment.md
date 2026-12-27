@@ -31,7 +31,7 @@ node tools/prepare-deploy.mjs https://your-domain.example
 在 Linux 服务器克隆源码，再把本机生成的两个配置文件单独传到下列位置（不要上传整个 `.data/`）：
 
 ```sh
-git clone https://github.com/wang1733238039/codex-phone.git
+git clone https://github.com/wang1733238039/my-agent-phone.git
 cd codex-phone
 mkdir -p data
 ```

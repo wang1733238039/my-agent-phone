@@ -2,7 +2,9 @@
 
 ## 安装包
 
-本轮仅同步源码，尚未发布新 APK；请查看 [个人仓库 Releases](https://github.com/wang1733238039/agent-hub/releases)。
+当前 Android debug 版为 `0.2.0-dev`，兼容旧 Agent Hub DEV 的升级版为 `0.1.3-dev`；
+版本包生成与实体手机验收状态见 [Android 工程说明](../apps/android/README.md)。
+GitHub Release 发布状态见 [My Agent Phone Releases](https://github.com/wang1733238039/my-agent-phone/releases)。
 [构建和验证范围](github-main-sync-20261115.md)。
 
 - Android 8.0 及以上，系统识别出的版本为 `0.2.0-dev`，包名 `com.codexmobile.personal.debug`。

@@ -29,8 +29,7 @@ internal class AppUpdateManager(private val context: Context) {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
-    private val releasesUrl =
-        "https://api.github.com/repos/wang1733238039/agent-hub/releases?per_page=10"
+    private val releasesUrl = MY_AGENT_PHONE_RELEASES_URL
 
     private fun parseVersion(value: String): List<Int>? {
         val match = Regex("""(?:^|[^0-9])(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$""")
