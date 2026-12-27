@@ -4,6 +4,9 @@ const windowsHostEnvironmentKeys = new Set([
   'CODEX_MANAGE_WINDOWS_NATIVE_STORAGE',
   'CODEX_DESKTOP_VERSION',
   'CODEX_EXECUTABLE',
+  'CODEX_SHARED_SERVER_URL',
+  'CODEX_SHARED_SERVER_TOKEN_FILE',
+  'CODEX_SHARED_DESKTOP_ORIGINAL',
   'CODEX_DESKTOP_WINDOWS_CONFIG',
   'CODEX_DESKTOP_CONTROLLER_CONFIG',
   'CODEX_DESKTOP_PREPARED_BRIDGE_CONFIG',
@@ -35,7 +38,16 @@ export function withoutRetiredWindowsResponses(environment) {
 }
 
 export function validateWindowsHostEnvironment(configuration) {
-  if (configuration?.environment?.CODEX_RUNTIME_MODE !== 'desktop-runtime')
+  const environment = configuration?.environment;
+  const shared = environment?.CODEX_RUNTIME_MODE === 'shared-runtime';
+  if (shared) {
+    if (
+      environment.CODEX_SHARED_DESKTOP_ORIGINAL !== '1' ||
+      !environment.CODEX_SHARED_SERVER_TOKEN_FILE ||
+      !/^ws:\/\/127\.0\.0\.1:\d+$/.test(environment.CODEX_SHARED_SERVER_URL ?? '')
+    )
+      throw new Error('Authenticated original shared desktop required');
+  } else if (environment?.CODEX_RUNTIME_MODE !== 'desktop-runtime')
     throw new Error('Original desktop required');
   for (const [key, value] of Object.entries(configuration.environment)) {
     if (!windowsHostEnvironmentKeys.has(key) || typeof value !== 'string')

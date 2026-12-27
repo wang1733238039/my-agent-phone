@@ -95,3 +95,8 @@ apps/ios/FilePreviewKit/.swiftpm/
 
 # Sanitized Host lifecycle and Trace performance acceptance.
 !/docs/acceptance/host-lifecycle-cpu-20261109.md
+
+# Sanitized original-desktop conversation control acceptance.
+!/docs/acceptance/windows-desktop-control-scope-20261127.md
+
+!/docs/acceptance/windows-shared-sidebar-20261127.md

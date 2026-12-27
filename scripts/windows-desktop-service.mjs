@@ -16,7 +16,10 @@ import { withWindowsProcessCreation } from '../packages/codex-adapter/dist/windo
 import { inspectWindowsInstallation } from './windows-desktop-recovery.mjs';
 import { applyProtectedHostEnvironment } from './windows-host-regular-layout.mjs';
 import { routeRegularService } from './windows-host-regular-installed.mjs';
-import { withoutRetiredWindowsResponses } from './windows-host-environment.mjs';
+import {
+  withoutRetiredWindowsResponses,
+  validateWindowsHostEnvironment,
+} from './windows-host-environment.mjs';
 import { retireWindowsResponsesUrl } from './windows-response-suggestions-config.mjs';
 
 if (process.platform !== 'win32') throw new Error('Use this service on native Windows');
@@ -47,7 +50,23 @@ const powershell = join(
   process.env.SystemRoot ?? 'C:\\Windows',
   'System32/WindowsPowerShell/v1.0/powershell.exe',
 );
-if (['preflight', 'start', 'restart'].includes(action)) {
+let sharedConfiguration;
+if (existsSync(jobConfig)) {
+  assertPrivateFile(jobConfig);
+  const configured = JSON.parse(readFileSync(jobConfig, 'utf8'));
+  if (configured.environment?.CODEX_RUNTIME_MODE === 'shared-runtime') {
+    validateWindowsHostEnvironment(configured);
+    assertPrivateFile(configured.environment.CODEX_SHARED_SERVER_TOKEN_FILE);
+    sharedConfiguration = configured;
+  }
+}
+if (action === 'preflight' && sharedConfiguration) {
+  console.log(
+    JSON.stringify({ status: 'configured', mode: 'shared-runtime', originalDesktop: true }),
+  );
+  process.exit(0);
+}
+if (['preflight', 'start', 'restart'].includes(action) && !sharedConfiguration) {
   let configuredCli = process.env.CODEX_EXECUTABLE;
   if (!configuredCli && existsSync(jobConfig)) {
     assertPrivateFile(jobConfig);

@@ -26,6 +26,8 @@ Android 系统安装器最终校验包名与签名；此配置不迁移其他 Ap
 
 开发包为 `com.easyai.agenthub.android.debug`，发布包为 `com.easyai.agenthub.android`。两者安装身份分离；发布签名尚未配置。品牌图标直接复用现有 iOS PNG；后续产品图标采用语义相同的自有矢量，平台系统控件差异单列。
 
+安卓版本号统一维护在 `version.properties`。每次交付新安装包时递增 `versionName` 的补丁号，例如 `0.1.1` 到 `0.1.2`；`versionCode` 会按 `MAJOR * 1,000,000 + MINOR * 1,000 + PATCH` 自动生成。`pnpm build:android` 会构建开发包，并额外生成带版本名和内部编号的 APK，位于 `.build/native/android/outputs/versioned/`。同一台电脑生成的 debug 包可覆盖更新此前同包名、同签名的 debug 包，Android 会保留应用数据；发布包与 debug 包身份不同，发布签名仍需单独配置。
+
 开发验收使用 `-PagentHubAcceptance=true` 构建，debug 源码保持相同，安装身份为 `com.easyai.agenthub.android.acceptance`，测试包自动追加 `.test`。该包与 DEV/正式版的数据目录、UID 及 Keystore 隔离，不复制真实连接或凭据。脚本必须核对 APK 的实际 application ID 和 runner，旧脚本硬编码的 `.debug` 不能直接用于此包。
 
 ```sh

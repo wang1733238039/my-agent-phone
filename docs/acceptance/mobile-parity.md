@@ -1,5 +1,19 @@
 # 双端一致性验收场景与记录规范
 
+2026-11-27 F17／F31／UI05：辅助共享协议、冷打开反例、规范源码构建/typecheck 与隔离原执行器读取通过；正式冻结增量包保留身份/配对/原执行器，回环及 Tailscale 历史和事件复验。Android 用户确认已能输入、发送按钮可用；本轮没有实际发送模型输入，iOS 未新增验收。见[分层记录与产物指纹](windows-desktop-control-scope-20261127.md)。
+
+2026-11-24 F17／F31／UI05：授权会话的轻量恢复、并发最新页、准确目标拒绝、实时状态与断线撤销经共享协议辅助检查；Windows 隔离原执行器已加载和旧测试会话通过只读恢复。正式 Host 增量包部署及固定证书 HTTPS 复验通过；实体 Android 重新进入授权会话后，控制等待提示消失，草稿输入与发送按钮启用实测通过，测试文字已清空且未发送。真实收发、其他控制及 iOS 未新增验收。见[专项记录](windows-phone-control-20261124.md)。
+
+2026-11-24 F17／F31：Windows 原桌面共享连接的三个异常会话已通过正式私网首屏和更早页复验，Android／iOS 手机界面未单独验收。见[专项记录](windows-shared-history-20261124.md)。
+
+2026-11-24 F02／F03／F17／F31：Windows 扫码身份修复见[专项记录](windows-pairing-recovery-20261123.md#follow-up-public-pairing-identity-2026-11-24)。共同断言为公开工作区连接模式与完整机器目标一致，原桌面共享传输保持原配对身份，普通共享运行时不误标；双端沿用严格身份校验，无 UI 修改。原生隔离、正式接口及手机扫码各自记证。
+
+2026-11-23 F02／F03／F17／F31：Windows 扫码入口及原桌面启动程序已修复部署，七项辅助／隔离检查通过；正式 `/host` 证书固定读取通过，workspace 仍等待原桌面正常重开。Android／iOS 配对及真实收发均未新增通过，详见[专项记录](windows-pairing-recovery-20261123.md)。
+
+2026-11-22 F02／F03／F17／F31：Windows 新共享传输的真实 CLI 原生隔离用例两项通过，包括同一执行器、认证拒绝、stdio 转接、Host 工作区、缺配置与端口占用回退、退出回收和原目标保留。没有业务模型输入。Android/iOS UI 未改，正式原桌面、真实模型和手机尚未验收；全量检查被缺失的既有基线提交阻断，详见[专项记录](windows-shared-transport-20261122.md)。
+
+2026-11-16 F17／F31／UI05：Android EasyWork 4 项生产接收队列 JVM 检查、应用打包与测试源码编译通过；实际桌面只读 Kotlin 协议探针完整接收两个长会话，分别到 51,858 与 36,720。前者跨桌面 50,000 回放上限后恢复；Windows JVM 替代了 Android Base64／Uri，不能作为实体手机验收。全量检查因既有基线提交缺失中断。手机覆盖安装和显示待验，详见[专项记录](easywork-replay-recovery-20261116.md)。
+
 2026-11-16 F56: An explicit Android Agent Hub DEV compatibility build retains the earlier installation identity and display name, with separate output and application-id metadata for updates. The personal default and iOS remain unchanged. Build and JVM checks are auxiliary; affected-phone update/data/display acceptance is pending. See [replay recovery](../easywork-replay-recovery-20261116.md).
 
 2026-11-16 F17 / F31 / UI05: Android EasyWork uses bounded receive backpressure and resumes authenticated session progress after a socket reconnect. Personal-fork application identity and signing configuration are preserved. iOS and physical-phone acceptance are unchanged; see [replay recovery](../easywork-replay-recovery-20261116.md).

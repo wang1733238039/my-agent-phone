@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, unlinkSync } from 'node:fs';
+import { validateWindowsHostEnvironment } from './windows-host-environment.mjs';
 import {
   assertPrivateFile,
   inspectWindowsInstallation,
@@ -42,6 +43,14 @@ function publishPrivate(file, value) {
 export function refreshWindowsHostConfiguration(file) {
   const configuration = readPrivate(file);
   const environment = configuration.environment;
+  if (
+    environment?.CODEX_RUNTIME_MODE === 'shared-runtime' &&
+    environment.CODEX_SHARED_DESKTOP_ORIGINAL === '1'
+  ) {
+    validateWindowsHostEnvironment(configuration);
+    assertPrivateFile(environment.CODEX_SHARED_SERVER_TOKEN_FILE);
+    return { configuration, changed: false };
+  }
   if (
     environment?.CODEX_RUNTIME_MODE !== 'desktop-runtime' ||
     typeof environment.CODEX_DESKTOP_WINDOWS_CONFIG !== 'string'

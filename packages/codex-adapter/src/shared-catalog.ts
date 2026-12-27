@@ -4,7 +4,11 @@ type Cursor = { active: string | null; archived: string | null };
 const prefix = 'shared-v1:';
 
 /** Both official catalogs share one opaque domain cursor; neither page hides the other. */
-export async function sharedCatalogPage(runtime: Pick<CodexRuntime, 'call'>, cursor?: string) {
+export async function sharedCatalogPage(
+  runtime: Pick<CodexRuntime, 'call'>,
+  cursor?: string,
+  originalDesktop = false,
+) {
   let position: Cursor | undefined;
   if (cursor) {
     if (!cursor.startsWith(prefix) || cursor.length > 16384)
@@ -24,12 +28,18 @@ export async function sharedCatalogPage(runtime: Pick<CodexRuntime, 'call'>, cur
       const page = await runtime.call('thread/list', {
         archived,
         modelProviders: [],
+        // The default interactive query can omit indexed desktop chats. Use
+        // the broader lookup but keep the interactive catalog below.
+        ...(originalDesktop ? { sourceKinds: ['cli', 'vscode', 'appServer'] } : {}),
         sortKey: 'updated_at',
         limit: 100,
         ...(after ? { cursor: after } : {}),
       });
       return {
-        rows: list(page.data).map((entry) => ({ ...object(entry), archived })),
+        rows: list(page.data)
+          .map(object)
+          .filter((row) => !originalDesktop || row.source === 'cli' || row.source === 'vscode')
+          .map((row) => ({ ...row, archived })),
         next: string(page.nextCursor) || null,
       };
     }),
