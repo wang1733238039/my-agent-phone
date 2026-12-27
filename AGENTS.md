@@ -6,8 +6,9 @@
   the personal Agent Hub mobile app, Host, Relay, shared protocol and existing Git history.
 - `apps/web` and the native/Host packages share this Git working tree and pnpm workspace. Their
   existing services, accounts, connection paths and stored data have not been unified by the merge.
-- The former project worktrees remain in the parent workspace as migration snapshots. Develop only
-  in this checkout; compare individual files before restoring any later changes from those snapshots.
+- The former project worktrees were merged and removed from the parent workspace. Develop only in
+  this checkout; compare individual files before restoring any later changes from the original
+  external sources.
 - Preserve the web app's AGPL-3.0-only terms, Agent Hub's MIT terms and their copyright/source notices.
   Do not claim the repository as a whole uses a single license.
 - The product and current boundaries are documented in `../docs/项目总览.md` and
