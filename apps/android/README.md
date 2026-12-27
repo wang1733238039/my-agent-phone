@@ -9,21 +9,21 @@ My Agent Phone `0.2.0-dev` debug APK 已在本机成功构建，并在 API 35 An
 与旧 Agent Hub DEV 一致的本机 debug 签名和 `com.codexmobile.personal.debug` 身份，
 仅作为开发安装包，不是商店签名版。
 
-兼容旧 Agent Hub 身份的更新包为 `com.easyai.agenthub.android.debug`、`0.1.3-dev`
-（versionCode 1003）。本地已验证同签名覆盖升级并保留 App 私有数据；该版本还需推送
-到新的 My Agent Phone GitHub Releases 才能由已安装旧 App 在线更新。
+兼容旧 Agent Hub 身份的更新包为 `com.easyai.agenthub.android.debug`、`0.1.5-dev`
+（versionCode 1005）。统一仓库内的版本用于让旧安装从 My Agent Phone 更新源继续升级；
+它保留旧包名和签名，并修复更新器按 Release 返回顺序过早停止扫描的问题。
 
 Gradle 入口支持在忽略的 `.local/mobile-toolchain.json` 中指定 `gradleUserHome`；
 SDK、Gradle 缓存和签名均留在仓库外。Android 的 JVM 测试类已编译并通过 JUnit 执行
-9 项；Gradle `testDebugUnitTest` 任务的测试发现器在 Windows 中文路径下未能加载测试类。
+12 项；Gradle `testDebugUnitTest` 任务的测试发现器在 Windows 中文路径下未能加载测试类。
 
 ## 上游工程说明
 
 ### 原 Agent Hub DEV 的兼容更新
 
 个人仓库可显式启用 `-PagentHubLegacyUpdate=true`，为已有
-`com.easyai.agenthub.android.debug` 安装制作覆盖更新，版本为 `0.1.3-dev`
-（versionCode 1003）。使用本机原有 debug 签名；不同签名无法覆盖，不要卸载或清除数据。
+`com.easyai.agenthub.android.debug` 安装制作覆盖更新，版本为 `0.1.5-dev`
+（versionCode 1005）。使用本机原有 debug 签名；不同签名无法覆盖，不要卸载或清除数据。
 个人默认包名、版本和 release 签名配置保持原设置。
 
 ```sh

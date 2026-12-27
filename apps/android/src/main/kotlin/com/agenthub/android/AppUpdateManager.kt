@@ -31,17 +31,6 @@ internal class AppUpdateManager(private val context: Context) {
         .build()
     private val releasesUrl = MY_AGENT_PHONE_RELEASES_URL
 
-    private fun parseVersion(value: String): List<Int>? {
-        val match = Regex("""(?:^|[^0-9])(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$""")
-            .find(value.trim()) ?: return null
-        return match.groupValues.drop(1).take(3).map { it.toIntOrNull() ?: return null }
-    }
-
-    private fun compareVersions(left: List<Int>, right: List<Int>): Int =
-        (0..2).firstOrNull { index -> left[index] != right[index] }
-            ?.let { index -> left[index].compareTo(right[index]) }
-            ?: 0
-
     private fun releaseVersionCode(body: String): Int? =
         Regex("""(?im)^\s*codex-mobile-version-code\s*:\s*(\d+)\s*$""")
             .find(body)
@@ -58,7 +47,7 @@ internal class AppUpdateManager(private val context: Context) {
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("检查更新失败（HTTP ${response.code}）")
             val releases = org.json.JSONArray(response.body?.string().orEmpty())
-            val currentCode = BuildConfig.VERSION_CODE
+            val candidates = mutableListOf<AppUpdateInfo>()
             for (index in 0 until releases.length()) {
                 val release = releases.optJSONObject(index) ?: continue
                 if (release.optBoolean("draft", false)) continue
@@ -74,16 +63,12 @@ internal class AppUpdateManager(private val context: Context) {
                             it.optString("browser_download_url").startsWith("https://")
                     } ?: continue
                 val tag = release.optString("tag_name")
-                val remoteVersion = parseVersion(tag) ?: parseVersion(release.optString("name"))
+                val remoteVersion = parseAppUpdateVersion(tag) ?: parseAppUpdateVersion(release.optString("name"))
                     ?: continue
-                val currentVersion = parseVersion(BuildConfig.VERSION_NAME) ?: listOf(0, 0, 0)
                 val remoteCode = release.optInt("version_code", -1).takeIf { it > 0 }
                     ?: releaseVersionCode(release.optString("body"))
-                    ?: currentCode
-                val newerVersion = compareVersions(remoteVersion, currentVersion) > 0
-                val newerBuild = remoteVersion == currentVersion && remoteCode > currentCode
-                if (!newerVersion && !newerBuild) return@withContext null
-                return@withContext AppUpdateInfo(
+                    ?: BuildConfig.VERSION_CODE
+                candidates.add(AppUpdateInfo(
                     tag = tag,
                     name = release.optString("name", tag),
                     assetUrl = asset.optString("browser_download_url"),
@@ -91,9 +76,9 @@ internal class AppUpdateManager(private val context: Context) {
                     size = asset.optLong("size", 0L),
                     versionName = remoteVersion.joinToString("."),
                     versionCode = remoteCode,
-                )
+                ))
             }
-            null
+            selectNewestAppUpdate(candidates, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         }
     }
 
