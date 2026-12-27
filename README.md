@@ -1,12 +1,12 @@
 # My Agent Phone
 
 这是 My Agent Phone 的统一源码仓库，包含手机网页、iOS/Android App、电脑 Host、Relay
-和共享协议。原生项目承接 [Agent Hub 个人 Fork](https://github.com/wang1733238039/agent-hub)
+和共享协议。统一源码在 [My Agent Phone GitHub 仓库](https://github.com/wang1733238039/my-agent-phone)；
+原生项目承接 [Agent Hub 个人 Fork](https://github.com/wang1733238039/agent-hub)
 的 MIT 许可与完整历史；网页按其 AGPL-3.0-only 许可保留在 [`apps/web`](apps/web/README.md)。
 
 此仓还保留上游项目名、版本和验收记录作为来源与历史说明。网页与原生 App 当前仍使用
-各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。统一后的 `main`
-尚未推送到个人 GitHub 远端。
+各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。
 以下是保留的上游说明，其下载链接和验收记录属于上游，不代表本分支的安装包或实测结果。
 
 ## 本分支下载与使用

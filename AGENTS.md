@@ -26,12 +26,13 @@
 
 ## Source publishing
 
-- The current `main` is a local integration result. No My Agent Phone GitHub destination has been
-  selected in this checkout. Existing remote URLs still identify the former Agent Hub source and
-  must not be used as a destination for this monorepo.
-- Do not push, create a PR, deploy a web service, publish a mobile build or switch a live connection
-  as part of local integration work. Recheck the intended destination and use only an explicit
-  publication authorization for those actions.
+- The published source is `https://github.com/wang1733238039/my-agent-phone`; local `main` tracks the
+  renamed personal Codex Phone repository. Its previous repository name redirects here.
+- `agent-hub-github` remains a source/provenance remote. Do not push unified source back into that old
+  repository. Its one-time `v0.1.3-dev` binary bridge release only lets installed Agent Hub 0.1.2 DEV
+  apps receive the compatible update.
+- Publish new commits and mobile releases only for a user-authorized task. Keep each release tied to
+  its exact application ID, signing identity, version code and APK digest.
 - Keep original upstream ancestry and attributions. Never assume upstream developers' devices,
   credentials, acceptance records or coordination permissions belong to this user.
 
