@@ -4,7 +4,7 @@
 
 ## 当前 Android 构建
 
-My Agent Phone `0.2.0-dev` debug APK 已在本机成功构建，并在 API 35 Android
+My Agent Phone `0.2.1-dev` debug APK 已在本机成功构建，并在 API 35 Android
 模拟器安装、启动。APK 输出到忽略的 `.build/native/android/outputs/versioned/`。该包使用
 与旧 Agent Hub DEV 一致的本机 debug 签名和 `com.codexmobile.personal.debug` 身份，
 仅作为开发安装包，不是商店签名版。

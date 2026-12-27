@@ -13,10 +13,10 @@
 
 | 平台    | 当前交付                                                             |
 | ------- | -------------------------------------------------------------------- |
-| Android | 0.2.0-dev debug APK 已构建并在 API 35 模拟器启动；正式签名发布待完成 |
+| Android | 0.2.1-dev debug APK 已构建并在 API 35 模拟器启动；正式签名发布待完成 |
 | iPhone  | 当前 Windows 环境缺少 Xcode；尚未构建 My Agent Phone 安装包          |
 
-[Android 0.2.0-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.0-dev) ·
+[Android 0.2.1-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.1-dev) ·
 [安装、连接和语音说明](docs/personal-voice-call.md)
 
 电话图标用于连续语音：说话、原对话执行、朗读本轮回复，再听下一句；提供按钮打断。
@@ -41,7 +41,7 @@ pnpm install --frozen-lockfile
 
 | 平台        | 下载                                                                                                                                                                    | 源码与本地构建                                                      |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Android** | [My Agent Phone 0.2.0-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.0-dev)（开发签名） · [Android 源码与构建说明](apps/android/README.md) |
+| **Android** | [My Agent Phone 0.2.1-dev APK](https://github.com/wang1733238039/my-agent-phone/releases/tag/v0.2.1-dev)（开发签名） · [Android 源码与构建说明](apps/android/README.md) |
 | **iOS**     | **源码可用，当前未构建或发布**                                                                                                                                          | [iOS 源码](apps/ios) · [本地构建与安装](#本地构建-ios)（iOS 17.0+） |
 
 ## 核心特点
