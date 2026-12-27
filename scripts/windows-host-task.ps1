@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$WorkerPath,
     [Parameter(Mandatory)][string]$ConfigPath,
     [string]$LauncherRootsBase64 = '',
+    [switch]$PreserveRegistration,
     [ValidateRange(1000, 45000)][int]$CommandBudgetMs = 45000
 )
 $ErrorActionPreference = 'Stop'
@@ -236,7 +237,7 @@ function Stop-HostProcessTree($Task, [string]$Sid) {
     try {
         Assert-HostCommandBudget
         # Disable first: login/start-condition retries cannot race a stop/restart.
-        if ($null -ne $Task) { $null = Disable-ScheduledTask -TaskName $taskName }
+        if ($null -ne $Task -and -not $PreserveRegistration) { $null = Disable-ScheduledTask -TaskName $taskName }
         Assert-HostCommandBudget
         Update-HostRoots $tracked $Sid
         Update-HostDescendants $tracked $Sid
@@ -288,9 +289,13 @@ try {
         if (-not $legacyAction -and -not $hiddenAction) { throw 'UNRELATED_SCHEDULED_TASK' }
         if (-not (Test-CurrentUserId $task.Principal.UserId $sid)) { throw 'WRONG_TASK_OWNER' }
     }
+    if ($PreserveRegistration -and ($null -eq $task -or -not $task.Settings.Enabled -or $Action -notin @('stop','start'))) { throw 'UNRELATED_SCHEDULED_TASK' }
     Assert-HostCommandBudget
     if ($Action -eq 'stop' -or $Action -eq 'restart') { Stop-HostProcessTree $task $sid }
-    if ($Action -eq 'start' -or $Action -eq 'restart') {
+    if ($PreserveRegistration -and $Action -eq 'start') {
+        Assert-HostCommandBudget
+        Start-ScheduledTask -TaskName $taskName
+    } elseif ($Action -eq 'start' -or $Action -eq 'restart') {
         Assert-HostCommandBudget
         $loginTrigger = New-ScheduledTaskTrigger -AtLogOn -User $sid
         # RestartOnFailure is not an outer supervisor liveness guarantee (e.g.

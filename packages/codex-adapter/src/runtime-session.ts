@@ -175,6 +175,7 @@ interface Project {
 }
 interface Thread {
   archived?: boolean;
+  sharedCatalogUpdatedAt?: number;
   lastTurnStatus?: string | undefined;
   id: string;
   codexId?: string;
@@ -463,7 +464,17 @@ export class RuntimeSession {
   private activeDesktopProjections = 0;
   private loaded = new Set<string>();
   private sharedPinnedThreadIds = new Set<string>();
+  private sharedDesktopCatalog = new Set<string>();
+  private sharedDesktopCatalogRefresh: Promise<void> | undefined;
+  private sharedDesktopCatalogCheckedAt = 0;
+  private sharedDesktopWindows = new Map<
+    string,
+    { messages: Message[]; nextCursor: string | null; checkedAt: number; readOnly: boolean }
+  >();
+  private sharedDesktopResumes = new Map<string, Promise<WireObject>>();
   private sharedVersions = new Map<string, number>();
+  private sharedWorkspaceRead = 0;
+  private sharedCatalogReads = new Map<string, number>();
   private sharedLiveItems = new Map<string, Set<string>>();
   private restoring = new Map<string, Promise<ReturnType<RuntimeSession['history']>>>();
   private desktopReceiptHistoryReads = new Map<string, Promise<void>>();
@@ -507,6 +518,11 @@ export class RuntimeSession {
       replyCheckpointFile?: string;
     },
   ) {
+    if (
+      options.sharedDesktopOriginal &&
+      (options.mode !== 'shared-runtime' || !options.sharedWebsocketTokenFile)
+    )
+      throw new Error('Original shared desktop requires an authenticated shared transport');
     makePrivateDirectorySync(options.directory);
     // Legacy Windows uploads can have an inherited Administrators owner. Do
     // not adopt that directory or rewrite saved attachment paths. New files
@@ -724,6 +740,12 @@ export class RuntimeSession {
       this.approvals.clear();
       this.loaded.clear();
       this.sharedVersions.clear();
+      this.sharedCatalogReads.clear();
+      this.sharedDesktopCatalog.clear();
+      this.sharedDesktopCatalogRefresh = undefined;
+      this.sharedDesktopCatalogCheckedAt = 0;
+      this.sharedDesktopWindows.clear();
+      this.sharedDesktopResumes.clear();
       this.sharedLiveItems.clear();
       this.startedTurns.clear();
       this.notificationTasks.clear();
@@ -848,7 +870,18 @@ export class RuntimeSession {
       : [];
   }
   async connect(): Promise<void> {
-    await this.runtime.connect();
+    try {
+      await this.runtime.connect();
+    } catch (error) {
+      if (!this.options.sharedDesktopOriginal) throw error;
+      // The login Host can start before the original desktop. Keep its HTTP
+      // identity online and return an explicit disconnected state while the
+      // authenticated original executor is absent; never start a replacement.
+      runtimeFailure('runtime-connect', error);
+      this.connectedOnce = true;
+      this.scheduleReconnect();
+      return;
+    }
     await this.desktopCreationDriver?.refresh();
     this.connectedOnce = true;
   }
@@ -1011,7 +1044,7 @@ export class RuntimeSession {
       agentId: 'codex',
       hostId: this.hostId,
       workspaceId: this.hostId,
-      runtimeId: this.mode,
+      runtimeId: this.options.sharedDesktopOriginal ? 'desktop-runtime' : this.mode,
     };
   }
   notificationObservation(threadId: string): NotificationObservation {
@@ -1220,6 +1253,8 @@ export class RuntimeSession {
     if (this.mode !== 'shared-runtime') return;
     this.loaded.delete(threadId);
     this.sharedPinnedThreadIds.delete(threadId);
+    this.sharedDesktopCatalog.delete(threadId);
+    this.sharedDesktopWindows.delete(threadId);
     this.sharedVersions.delete(threadId);
     this.sharedLiveItems.delete(threadId);
     this.state.threads = this.state.threads.filter((thread) => thread.id !== threadId);
@@ -1563,12 +1598,13 @@ export class RuntimeSession {
       desktopInitializationTurnId: _initialization,
       desktopCreationProjectId: _creationProject,
       notificationLastTurn: _notificationTurn,
+      sharedCatalogUpdatedAt: _catalogUpdatedAt,
       readHead: _readHead,
       readHeadSourceVersion: _readHeadSourceVersion,
       mobileReaders: _mobileReaders,
       ...summary
     } = thread;
-    return {
+    const snapshot = {
       hostId: this.hostId,
       ready: this.ready,
       capabilities: this.capabilities,
@@ -1580,9 +1616,19 @@ export class RuntimeSession {
       messages: thread.messages,
       nextCursor: thread.historyCursor ?? null,
       runtime: {
+        canControl:
+          this.runtime instanceof DesktopRuntime
+            ? this.runtime.ipc.hasOwner(threadId)
+            : this.options.sharedDesktopOriginal
+              ? this.ready &&
+                this.loaded.has(threadId) &&
+                !thread.archived &&
+                // A verified executor subscription is independent of the
+                // bounded history cache, which can be absent or evicted.
+                thread.state !== 'unknown'
+              : undefined,
         ...(this.runtime instanceof DesktopRuntime
           ? {
-              canControl: this.runtime.ipc.hasOwner(threadId),
               suggestionSourceTurnId:
                 this.ready &&
                 this.runtime.ipc.hasOwner(threadId) &&
@@ -1624,6 +1670,39 @@ export class RuntimeSession {
       ...(windowed && this.runtime instanceof DesktopRuntime
         ? this.desktopWindow(thread, before)
         : {}),
+    };
+    const shared = windowed ? this.sharedDesktopWindows.get(threadId) : undefined;
+    if (!shared) return snapshot;
+    return {
+      ...snapshot,
+      ...this.sharedDesktopWindowProjection(thread, shared, false),
+      ...(shared.readOnly
+        ? { runtime: { ...snapshot.runtime, state: 'unknown', turnId: null, canControl: false } }
+        : {}),
+    };
+  }
+
+  private sharedDesktopWindowProjection(
+    thread: Thread,
+    page: { messages: Message[]; nextCursor: string | null; checkedAt: number; readOnly: boolean },
+    earlier: boolean,
+  ) {
+    return {
+      messages:
+        earlier || page.readOnly
+          ? page.messages
+          : mergeSharedMessages(
+              page.messages,
+              thread.messages,
+              this.sharedLiveItems.get(thread.id) ?? new Set(),
+              true,
+            ),
+      nextCursor: page.nextCursor,
+      historyWindow: { version: 1, kind: earlier ? 'earlier' : 'latest' },
+      synchronization: {
+        state: !page.readOnly && this.ready && this.loaded.has(thread.id) ? 'live' : 'history',
+        checkedAt: new Date(page.checkedAt).toISOString(),
+      },
     };
   }
   private async discoverDesktopOwners(): Promise<void> {
@@ -1760,11 +1839,25 @@ export class RuntimeSession {
       this.saveBackground();
     }
     if (this.mode === 'shared-runtime') {
+      const epoch = this.epoch;
+      const read = ++this.sharedWorkspaceRead;
+      const versions = new Map(this.sharedVersions);
       const projects = await this.runtime.call('project/list', {
         limit: 100,
         ...(projectCursor ? { cursor: projectCursor } : {}),
       });
-      const page = await sharedCatalogPage(this.runtime, threadCursor);
+      const page = await sharedCatalogPage(
+        this.runtime,
+        threadCursor,
+        this.options.sharedDesktopOriginal,
+      );
+      this.requireReady();
+      if (epoch !== this.epoch)
+        throw new RuntimeError(
+          503,
+          'Codex runtime changed during catalog read',
+          'CODEX_RUNTIME_DISCONNECTED',
+        );
       nextProjectCursor = string(projects.nextCursor) || null;
       nextThreadCursor = page.nextCursor;
       const mappedProjects = list(projects.data).map((entry) => {
@@ -1784,8 +1877,25 @@ export class RuntimeSession {
       for (const metadata of page.threads) {
         const id = string(metadata.id);
         if (!id) continue;
+        const cwd = string(metadata.cwd);
+        if (this.options.sharedDesktopOriginal && isAbsolute(cwd))
+          this.sharedDesktopCatalog.add(id);
         const current = this.state.threads.find((thread) => thread.id === id);
+        // Catalogs can contain duplicate IDs and concurrent pages can finish
+        // out of order. Neither an older row nor a delayed read may roll back
+        // a newer catalog projection. Runtime events have their own fence.
+        const updatedAt =
+          typeof metadata.updatedAt === 'number' && Number.isFinite(metadata.updatedAt)
+            ? metadata.updatedAt
+            : 0;
+        if (
+          (this.sharedCatalogReads.get(id) ?? 0) > read ||
+          updatedAt < (current?.sharedCatalogUpdatedAt ?? 0)
+        )
+          continue;
+        this.sharedCatalogReads.set(id, read);
         const fields = {
+          sharedCatalogUpdatedAt: updatedAt,
           projectId: string(metadata.projectId) || null,
           title: string(metadata.name) || string(metadata.preview) || '新对话',
           archived: metadata.archived === true,
@@ -1802,10 +1912,40 @@ export class RuntimeSession {
             plan: [],
             error: null,
           });
+        if ((versions.get(id) ?? 0) === (this.sharedVersions.get(id) ?? 0)) {
+          const thread = this.thread(id);
+          const status = object(metadata.status);
+          // Seeing metadata is not a subscription and never grants control.
+          if (status.type === 'active') {
+            thread.state = list(status.activeFlags).includes('waitingOnApproval')
+              ? 'waiting-for-approval'
+              : 'running';
+            if (thread.lastTurnStatus !== 'inProgress') thread.lastTurnStatus = undefined;
+          } else if (
+            status.type === 'idle' ||
+            status.type === 'systemError' ||
+            status.type === 'notLoaded'
+          ) {
+            thread.state =
+              status.type === 'idle'
+                ? 'idle'
+                : status.type === 'systemError'
+                  ? 'failed'
+                  : 'unknown';
+            thread.turnId = null;
+            if (thread.lastTurnStatus === 'inProgress') thread.lastTurnStatus = undefined;
+            if (status.type === 'notLoaded') this.loaded.delete(id);
+          }
+        }
         if (object(metadata.section).id === desktopPinnedSection)
           this.sharedPinnedThreadIds.add(id);
         else this.sharedPinnedThreadIds.delete(id);
       }
+      // Stable sorting preserves equal-date desktop order, deduplicates stored
+      // IDs, and lets later pages join without moving old rows above recent work.
+      this.state.threads = [
+        ...new Map(this.state.threads.map((thread) => [thread.id, thread])).values(),
+      ].sort((a, b) => (b.sharedCatalogUpdatedAt ?? 0) - (a.sharedCatalogUpdatedAt ?? 0));
       pinnedThreadIds = [...this.sharedPinnedThreadIds];
       this.saveBackground();
     }
@@ -1814,8 +1954,20 @@ export class RuntimeSession {
     return {
       hostId: this.hostId,
       name: this.options.name,
-      connectionMode: this.mode,
+      // Pairing follows the public machine target, independently of transport.
+      connectionMode: this.readingTarget().runtimeId,
       clientType: codexClientType,
+      ...(this.options.sharedDesktopOriginal
+        ? {
+            agentConnectionState: {
+              target: this.readingTarget(),
+              phase: this.ready ? 'connected' : 'disconnected',
+              processHealthy: !this.closed,
+              runtimeConnected: this.ready,
+              historyReadable: this.ready,
+            },
+          }
+        : {}),
       capabilities: this.capabilities,
       projects: this.state.projects,
       ...(pinnedThreadIds ? { pinnedThreadIds } : {}),
@@ -1838,6 +1990,7 @@ export class RuntimeSession {
             desktopInitializationTurnId: _initialization,
             desktopCreationProjectId: _creationProject,
             notificationLastTurn: _notificationTurn,
+            sharedCatalogUpdatedAt: _catalogUpdatedAt,
             readHead: _readHead,
             readHeadSourceVersion: _readHeadSourceVersion,
             mobileReaders: _mobileReaders,
@@ -1946,6 +2099,8 @@ export class RuntimeSession {
   }
   async refreshHistory(threadId: string, cursor?: string, windowed = false) {
     if (isDesktopHistoryCursor(cursor)) return this.hostHistoryPage(threadId, cursor);
+    if (windowed && this.options.sharedDesktopOriginal)
+      return this.refreshSharedDesktopWindow(threadId, cursor);
     if (
       this.mode === 'shared-runtime' &&
       !cursor &&
@@ -1987,6 +2142,188 @@ export class RuntimeSession {
     return {
       ...this.history(threadId, true, before),
       historyWindow: { version: 1 as const, kind: 'earlier' as const },
+    };
+  }
+
+  private async verifySharedDesktopCatalogThread(threadId: string, runtime: CodexRuntime) {
+    if (this.sharedDesktopCatalog.has(threadId)) return true;
+    // Cold app clients may open a chat already cached by the Host before they
+    // request all workspace pages. Never use that cache itself as proof.
+    if (!this.state.threads.some((thread) => thread.id === threadId)) return false;
+    if (
+      !this.sharedDesktopCatalogRefresh &&
+      Date.now() - this.sharedDesktopCatalogCheckedAt >= 30000
+    ) {
+      const epoch = this.epoch;
+      const refresh = async () => {
+        let cursor: string | undefined;
+        const seen = new Set<string>();
+        do {
+          const page = await sharedCatalogPage(runtime, cursor, true);
+          if (!this.ready || this.epoch !== epoch) return;
+          for (const row of page.threads)
+            if (string(row.id) && isAbsolute(string(row.cwd)))
+              this.sharedDesktopCatalog.add(string(row.id));
+          cursor = page.nextCursor ?? undefined;
+          if (cursor && seen.has(cursor)) return;
+          if (cursor) seen.add(cursor);
+        } while (cursor && seen.size < 16);
+        if (!cursor) this.sharedDesktopCatalogCheckedAt = Date.now();
+      };
+      const pending = refresh().finally(() => {
+        if (this.sharedDesktopCatalogRefresh === pending)
+          this.sharedDesktopCatalogRefresh = undefined;
+      });
+      this.sharedDesktopCatalogRefresh = pending;
+    }
+    await this.sharedDesktopCatalogRefresh;
+    return this.sharedDesktopCatalog.has(threadId);
+  }
+
+  private async authorizeSharedDesktopThread(
+    threadId: string,
+    cwd: string,
+    runtime: CodexRuntime,
+  ): Promise<void> {
+    // File grants do not define control of catalog-confirmed original chats,
+    // including chats whose old directory was moved. The original executor
+    // still confirms the exact ID and cwd. File/attachment grants are unchanged.
+    if (
+      this.options.sharedDesktopOriginal &&
+      (await this.verifySharedDesktopCatalogThread(threadId, runtime))
+    )
+      return;
+    this.allowedPath(resolve(cwd));
+  }
+
+  private async refreshSharedDesktopWindow(threadId: string, cursor?: string) {
+    this.requireReady();
+    const runtime = this.runtime;
+    if (runtime instanceof DesktopRuntime) throw new Error('Expected authenticated shared desktop');
+    const epoch = this.epoch;
+    let sharedVersion = this.sharedVersions.get(threadId) ?? 0;
+    const metadata = object(
+      (await runtime.call('thread/read', { threadId, includeTurns: false })).thread,
+    );
+    const cwd = string(metadata.cwd);
+    if (metadata.id !== threadId || !isAbsolute(cwd))
+      throw new RuntimeError(404, '共享服务没有返回准确对话');
+    await this.authorizeSharedDesktopThread(threadId, cwd, runtime);
+    let thread = this.state.threads.find((entry) => entry.id === threadId);
+    if (!thread) {
+      thread = {
+        id: threadId,
+        hostId: this.hostId,
+        projectId: string(metadata.projectId) || null,
+        title: string(metadata.name) || string(metadata.preview) || '新对话',
+        state: 'unknown',
+        turnId: null,
+        messages: [],
+        plan: [],
+        error: null,
+      };
+      this.state.threads.push(thread);
+    }
+    let latestTurns: unknown[] = [];
+    if (!cursor && !thread.archived) {
+      if (object(metadata.status).type === 'notLoaded') this.loaded.delete(threadId);
+      // Join the same authenticated original executor without hydrating its
+      // transcript or starting a turn. A metadata read alone is not a live
+      // subscription. Coalesce concurrent mobile latest-page requests.
+      let pending = this.sharedDesktopResumes.get(threadId);
+      if (!this.loaded.has(threadId) && !pending) {
+        pending = runtime.call('thread/resume', {
+          threadId,
+          excludeTurns: true,
+          initialTurnsPage: { limit: 1, sortDirection: 'desc', itemsView: 'summary' },
+        });
+        this.sharedDesktopResumes.set(threadId, pending);
+      }
+      if (pending) {
+        let joined: WireObject;
+        try {
+          joined = await pending;
+        } finally {
+          if (this.sharedDesktopResumes.get(threadId) === pending)
+            this.sharedDesktopResumes.delete(threadId);
+        }
+        const exact = object(joined.thread);
+        if (exact.id !== threadId || resolve(string(exact.cwd)) !== resolve(cwd))
+          throw new RuntimeError(409, '共享服务恢复了不同的对话', 'HOST_THREAD_TARGET_CHANGED');
+        await this.authorizeSharedDesktopThread(threadId, string(exact.cwd), runtime);
+        if (!this.ready || this.closed || this.epoch !== epoch)
+          throw new RuntimeError(503, 'Codex 运行时已变化，请重试', 'CODEX_RUNTIME_DISCONNECTED');
+        Object.assign(metadata, exact);
+        sharedVersion = this.sharedVersions.get(threadId) ?? 0;
+        latestTurns = list(object(joined.initialTurnsPage).data);
+        if (['idle', 'active', 'systemError'].includes(string(object(exact.status).type)))
+          this.loaded.add(threadId);
+        thread.desktopDirectory = cwd;
+      }
+      if (this.loaded.has(threadId) && !latestTurns.length) {
+        const turns = await runtime.call('thread/turns/list', {
+          threadId,
+          limit: 1,
+          sortDirection: 'desc',
+          itemsView: 'summary',
+        });
+        latestTurns = list(turns.data);
+      }
+    }
+    // Earlier pages only read items; joining the executor is a latest-page action.
+    const response = await runtime.call('thread/items/list', {
+      threadId,
+      limit: 20,
+      sortDirection: 'desc',
+      ...(cursor ? { cursor } : {}),
+    });
+    if (!Array.isArray(response.data))
+      throw new RuntimeError(502, '共享服务未返回有效的历史页', 'HOST_HISTORY_PAGE_INVALID');
+    const projected = { ...thread, messages: [] as Message[] };
+    for (const value of list(response.data).reverse()) {
+      const { item, turnId } = object(value);
+      await this.upsert(projected, { ...object(item), runId: turnId });
+    }
+    if (!this.ready || this.epoch !== epoch || !this.state.threads.includes(thread))
+      throw new RuntimeError(503, 'Codex 运行时已变化，请重试', 'CODEX_RUNTIME_DISCONNECTED');
+    const page = {
+      messages: projected.messages,
+      nextCursor: string(response.nextCursor) || null,
+      checkedAt: Date.now(),
+      readOnly: false,
+    };
+    if (!cursor) {
+      if (sharedVersion === (this.sharedVersions.get(threadId) ?? 0)) {
+        const status = object(metadata.status);
+        const latest = object(latestTurns[0]);
+        if (status.type === 'idle' || status.type === 'systemError') {
+          thread.state = status.type === 'idle' ? 'idle' : 'failed';
+          thread.turnId = null;
+        } else if (status.type === 'active') {
+          thread.state = list(status.activeFlags).includes('waitingOnApproval')
+            ? 'waiting-for-approval'
+            : 'running';
+          if (latest.status === 'inProgress' && string(latest.id))
+            thread.turnId = string(latest.id);
+        } else if (status.type === 'notLoaded') {
+          this.loaded.delete(threadId);
+          thread.state = 'unknown';
+          thread.turnId = null;
+        }
+        if (string(metadata.model)) thread.runtimeModel = string(metadata.model);
+        if (Object.hasOwn(metadata, 'reasoningEffort'))
+          thread.runtimeEffort =
+            typeof metadata.reasoningEffort === 'string' ? metadata.reasoningEffort : null;
+      }
+      this.sharedDesktopWindows.delete(threadId);
+      this.sharedDesktopWindows.set(threadId, page);
+      while (this.sharedDesktopWindows.size > 32)
+        this.sharedDesktopWindows.delete(this.sharedDesktopWindows.keys().next().value!);
+    }
+    const snapshot = this.history(threadId, true);
+    return {
+      ...snapshot,
+      ...this.sharedDesktopWindowProjection(thread, page, !!cursor),
     };
   }
   async open(
@@ -2064,6 +2401,7 @@ export class RuntimeSession {
     if (target) this.assertReplyOpen(target);
     this.requireReady();
     const runtime = this.runtime;
+    let sharedDesktopCwd: string | undefined;
     if (runtime instanceof DesktopRuntime) {
       // Browsing a known chat must not spend the command discovery budget on
       // an unloaded owner before returning fresh history. Commands and unknown
@@ -2315,7 +2653,10 @@ export class RuntimeSession {
       );
       if (metadata.id !== threadId || !isAbsolute(string(metadata.cwd)))
         throw new RuntimeError(404, '共享服务没有返回准确对话');
-      this.allowedPath(resolve(string(metadata.cwd)));
+      await this.readWithReplyFence(target, () =>
+        this.authorizeSharedDesktopThread(threadId, string(metadata.cwd), runtime),
+      );
+      if (this.options.sharedDesktopOriginal) sharedDesktopCwd = string(metadata.cwd);
       if (!this.state.threads.some((v) => v.id === threadId))
         this.state.threads.push({
           id: threadId,
@@ -2407,6 +2748,15 @@ export class RuntimeSession {
       }
       let turns = list(object(result.thread).turns).map(object);
       const metadata = object(result.thread);
+      if (
+        sharedDesktopCwd &&
+        (metadata.id !== threadId ||
+          !isAbsolute(string(metadata.cwd)) ||
+          resolve(string(metadata.cwd)) !== resolve(sharedDesktopCwd))
+      ) {
+        this.loaded.delete(threadId);
+        throw new RuntimeError(409, '共享服务恢复了不同的对话', 'HOST_THREAD_TARGET_CHANGED');
+      }
       if (string(result.model ?? metadata.model))
         thread.runtimeModel = string(result.model ?? metadata.model);
       if (this.mode === 'shared-runtime' && Object.hasOwn(metadata, 'reasoningEffort'))
@@ -3468,6 +3818,7 @@ export class RuntimeSession {
     thread: Thread,
     item: unknown,
     indexes?: Map<string, number>,
+    projectFiles = true,
   ): Promise<void> {
     const rendered = renderItem(item);
     if (this.mode === 'desktop-runtime') rendered.id = historyIdentity(rendered.id, rendered.runId);
@@ -3485,7 +3836,7 @@ export class RuntimeSession {
       const receipt = this.state.receipts.find(
         (v) => v.threadId === thread.id && v.clientMessageId === clientId,
       );
-      if (receipt) {
+      if (receipt && projectFiles) {
         rest.text = receipt.reply.text;
         for (const id of receipt.reply.attachmentIds) {
           const file = this.state.attachments.find((v) => v.id === id);
@@ -3508,7 +3859,7 @@ export class RuntimeSession {
       indexes?.set(message.id, thread.messages.length);
       thread.messages.push(message);
     }
-    await this.projectMessageAttachments(thread, message, rendered.paths, item);
+    if (projectFiles) await this.projectMessageAttachments(thread, message, rendered.paths, item);
   }
 
   private registerMessageReferences(

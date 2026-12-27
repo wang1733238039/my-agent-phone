@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CodexRuntime, CodexRejection } from '../packages/codex-adapter/dist/runtime.js';
@@ -9,12 +9,17 @@ import { sharedCatalogPage } from '../packages/codex-adapter/dist/shared-catalog
 import { DesktopChatActions } from '../packages/codex-adapter/dist/desktop-chat-actions.js';
 import { DesktopWorkspaceManagement } from '../packages/codex-adapter/dist/desktop-workspace-management.js';
 import { RuntimeSession } from '../packages/codex-adapter/dist/runtime-session.js';
+import { writePrivateFileSync } from '../packages/codex-adapter/dist/desktop-platform.js';
 
 // A deliberately small WS peer verifies frame boundaries, connection isolation,
 // immutable management receipts and loss after dispatch. This is auxiliary evidence.
 const connections = new Set(),
   calls = [];
 let historyMode = 'legacy';
+let windowFixture = false;
+let controlFixtureStatus = 'active';
+let controlFixtureWrongId = false;
+let controlFixtureWrongCwd = false;
 let metadataArchived = false,
   metadataProjectExists = true;
 const legacyTurns = () =>
@@ -170,6 +175,79 @@ server.on('upgrade', (request, socket) => {
           });
         }
       }
+      if (windowFixture) {
+        if (message.method === 'thread/list')
+          result = {
+            data: message.params.archived
+              ? []
+              : [
+                  {
+                    id: 'outside-catalog',
+                    cwd: join(directory, 'old-directory'),
+                    source: 'vscode',
+                  },
+                  { id: 'background-run', cwd: directory, source: 'appServer' },
+                  { id: 'inside-catalog', cwd: join(directory, 'allowed'), source: 'vscode' },
+                  { id: 'outside-command', cwd: directory, source: 'vscode' },
+                  { id: 'moved-directory', cwd: join(directory, 'missing'), source: 'vscode' },
+                ],
+            nextCursor: null,
+          };
+        if (
+          message.method === 'thread/read' &&
+          ['inside-catalog', 'moved-directory'].includes(message.params.threadId)
+        )
+          result = {
+            thread: {
+              id: message.params.threadId,
+              cwd: join(
+                directory,
+                message.params.threadId === 'inside-catalog' ? 'allowed' : 'missing',
+              ),
+              status: { type: controlFixtureStatus },
+            },
+          };
+        if (
+          message.method === 'thread/resume' &&
+          ['inside-catalog', 'outside-catalog', 'outside-command', 'moved-directory'].includes(
+            message.params.threadId,
+          )
+        ) {
+          result = {
+            thread: {
+              id: controlFixtureWrongId ? 'wrong-thread' : message.params.threadId,
+              cwd: controlFixtureWrongCwd
+                ? join(directory, 'wrong-directory')
+                : message.params.threadId === 'inside-catalog'
+                  ? join(directory, 'allowed')
+                  : message.params.threadId === 'moved-directory'
+                    ? join(directory, 'missing')
+                    : directory,
+              status: { type: 'active' },
+              turns: [],
+            },
+            initialTurnsPage: {
+              data: [{ id: 'active-turn', status: 'inProgress', items: [] }],
+            },
+          };
+        }
+        if (message.method === 'thread/items/list') {
+          const earlier = message.params.cursor === 'previous-page';
+          result = {
+            data: [
+              {
+                turnId: earlier ? 'first-turn' : 'second-turn',
+                item: {
+                  type: 'agentMessage',
+                  id: earlier ? 'older' : 'recent',
+                  text: 'fixture reply',
+                },
+              },
+            ],
+            nextCursor: earlier ? null : 'previous-page',
+          };
+        }
+      }
       send(socket, { id: message.id, result });
     }
   });
@@ -179,7 +257,7 @@ const url = 'ws://127.0.0.1:' + server.address().port;
 const directory = await mkdtemp(join(tmpdir(), 'shared-runtime-'));
 const first = new CodexRuntime({ mode: 'shared-runtime', sharedWebsocketUrl: url });
 const second = new CodexRuntime({ mode: 'shared-runtime', sharedWebsocketUrl: url });
-let broker, session;
+let broker, session, desktop;
 try {
   for (const value of ['ws://example.invalid:1234', url + '?secret=x', 'wss://127.0.0.1:1234']) {
     await assert.rejects(
@@ -320,6 +398,125 @@ try {
     ),
     'History refresh preserves verified streaming output and the terminal status',
   );
+  windowFixture = true;
+  const allowed = join(directory, 'allowed');
+  await mkdir(allowed);
+  const capabilityFile = join(directory, 'fixture-capability');
+  writePrivateFileSync(capabilityFile, 'fixture-capability-token-for-window-tests', { flag: 'wx' });
+  desktop = new RuntimeSession({
+    directory: join(directory, 'original-desktop'),
+    root: allowed,
+    name: 'Fixture original desktop',
+    mode: 'shared-runtime',
+    sharedWebsocketUrl: url,
+    sharedWebsocketTokenFile: capabilityFile,
+    sharedDesktopOriginal: true,
+  });
+  await desktop.connect();
+  await assert.rejects(desktop.refreshHistory('outside-catalog', undefined, true), { status: 403 });
+  await desktop.workspace();
+  await assert.rejects(desktop.refreshHistory('outside-unlisted', undefined, true), {
+    status: 403,
+  });
+  await assert.rejects(desktop.refreshHistory('background-run', undefined, true), { status: 403 });
+  const beforeWindow = calls.length;
+  const [head, concurrentOutside] = await Promise.all([
+    desktop.refreshHistory('outside-catalog', undefined, true),
+    desktop.refreshHistory('outside-catalog', undefined, true),
+  ]);
+  const beforeEarlier = calls.length;
+  const prior = await desktop.refreshHistory('outside-catalog', head.nextCursor, true);
+  assert.equal(head.runtime.canControl, true);
+  assert.equal(concurrentOutside.runtime.canControl, true);
+  assert.equal(head.synchronization.state, 'live');
+  assert.equal(head.historyWindow.kind, 'latest');
+  assert.equal(prior.historyWindow.kind, 'earlier');
+  assert.deepEqual(
+    head.messages.map((item) => item.id),
+    ['recent'],
+  );
+  assert.deepEqual(
+    prior.messages.map((item) => item.id),
+    ['older'],
+  );
+  assert.equal(
+    calls.slice(beforeWindow).filter((call) => call.method === 'thread/resume').length,
+    1,
+    'Concurrent outside-root desktop reads join the original executor once',
+  );
+  assert.deepEqual(
+    calls.slice(beforeEarlier).map(({ method }) => method),
+    ['thread/read', 'thread/items/list'],
+    'Earlier history pages do not join or start execution',
+  );
+  assert.equal((await desktop.open('outside-catalog')).runtime.canControl, true);
+  assert.throws(() => desktop.allowedPath(directory), { status: 403 });
+  await assert.rejects(desktop.open('outside-unlisted'), { status: 403 });
+  await assert.rejects(desktop.open('background-run'), { status: 403 });
+  assert(!calls.slice(beforeWindow).some((call) => call.method.startsWith('turn/')));
+  assert(!calls.slice(beforeWindow).some((call) => call.method === 'thread/start'));
+  const beforeCommandOpen = calls.length;
+  assert.equal((await desktop.open('outside-command')).runtime.canControl, true);
+  assert.equal(
+    calls.slice(beforeCommandOpen).filter((call) => call.method === 'thread/resume').length,
+    1,
+    'Command recovery after a cold Host start admits catalog-confirmed outside-root chats',
+  );
+  assert.equal(
+    (await desktop.refreshHistory('moved-directory', undefined, true)).runtime.canControl,
+    true,
+    'An obsolete file directory is not itself a desktop control policy',
+  );
+  const beforeControl = calls.length;
+  const [controlled, concurrentControl] = await Promise.all([
+    desktop.refreshHistory('inside-catalog', undefined, true),
+    desktop.refreshHistory('inside-catalog', undefined, true),
+  ]);
+  assert.equal(controlled.runtime.canControl, true);
+  assert.equal(concurrentControl.runtime.canControl, true);
+  assert.equal(controlled.runtime.turnId, 'active-turn');
+  assert.equal(controlled.synchronization.state, 'live');
+  assert.equal(
+    calls.slice(beforeControl).filter((call) => call.method === 'thread/resume').length,
+    1,
+    'Concurrent mobile reads join once without starting or replaying a turn',
+  );
+  const resume = calls.slice(beforeControl).find((call) => call.method === 'thread/resume');
+  assert.deepEqual(resume.params, {
+    threadId: 'inside-catalog',
+    excludeTurns: true,
+    initialTurnsPage: { limit: 1, sortDirection: 'desc', itemsView: 'summary' },
+  });
+  assert(!calls.slice(beforeControl).some((call) => call.method.startsWith('turn/')));
+  const workspace = await desktop.workspace();
+  assert.equal(workspace.agentConnectionState.runtimeConnected, true);
+  assert.equal(workspace.agentConnectionState.target.runtimeId, 'desktop-runtime');
+  await desktop.refreshHistory('inside-catalog', controlled.nextCursor, true);
+  assert.equal(
+    calls.slice(beforeControl).filter((call) => call.method === 'thread/resume').length,
+    1,
+  );
+  controlFixtureStatus = 'notLoaded';
+  controlFixtureWrongId = true;
+  await assert.rejects(desktop.refreshHistory('inside-catalog', undefined, true), {
+    status: 409,
+    code: 'HOST_THREAD_TARGET_CHANGED',
+  });
+  assert.equal(desktop.history('inside-catalog', true).runtime.canControl, false);
+  controlFixtureWrongId = false;
+  controlFixtureWrongCwd = true;
+  await assert.rejects(desktop.refreshHistory('inside-catalog', undefined, true), {
+    status: 409,
+    code: 'HOST_THREAD_TARGET_CHANGED',
+  });
+  assert.equal(desktop.history('inside-catalog', true).runtime.canControl, false);
+  controlFixtureWrongCwd = false;
+  assert.equal(
+    (await desktop.refreshHistory('inside-catalog', undefined, true)).runtime.canControl,
+    true,
+  );
+  desktop.close();
+  assert.equal(desktop.history('inside-catalog', true).runtime.canControl, false);
   console.log(
     'Shared WS framing, connection isolation, immutable receipts, unknown no-replay, dual catalogs, legacy-to-paginated migration and stale-read/live-stop fencing passed.',
   );
@@ -327,6 +524,7 @@ try {
   first.close();
   second.close();
   broker?.close();
+  desktop?.close();
   await session?.close();
   for (const socket of connections) socket.destroy();
   await new Promise((done) => server.close(done));

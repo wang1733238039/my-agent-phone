@@ -3,6 +3,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import type { DesktopCreationConfiguration } from './desktop-creation-driver.js';
 import { localMessagePath, messageLinks } from './message-links.js';
+import { sharedWebSocket } from './shared-websocket.js';
 
 // Version-sensitive wire access stays in this package. No history file is edited.
 export type WireObject = Record<string, unknown>;
@@ -16,6 +17,8 @@ export interface RuntimeOptions {
   mode: 'managed-runtime' | 'shared-runtime' | 'desktop-runtime';
   socket?: string;
   sharedWebsocketUrl?: string;
+  sharedWebsocketTokenFile?: string;
+  sharedDesktopOriginal?: boolean;
   desktopVersion?: string;
   desktopCreation?: DesktopCreationConfiguration;
   desktopController?: string;
@@ -119,7 +122,10 @@ export class CodexRuntime {
       url.hash
     )
       throw new Error('Shared app-server requires an explicit local WebSocket endpoint');
-    const websocket = new WebSocket(url);
+    const websocket = await sharedWebSocket(
+      url,
+      this.options.sharedWebsocketTokenFile ?? process.env.CODEX_SHARED_SERVER_TOKEN_FILE,
+    );
     this.websocket = websocket;
     websocket.addEventListener('message', (event) => {
       if (generation !== this.generation) return;

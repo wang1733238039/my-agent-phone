@@ -28,13 +28,17 @@ class MobileFilteredEventsTest {
     private val requestedCursors=Channel<Long>(Channel.UNLIMITED)
     private val histories=AtomicInteger();private val catalogs=AtomicInteger()
     private val releaseHistory=CompletableDeferred<Unit>()
+    private var catalogGate: CompletableDeferred<Unit>?=null
+    private var extraSidebarState: String?=null
     private var observer: Job?=null
     private fun main(block: suspend ()->Unit)=runBlocking { withContext(Dispatchers.Main) { block() } }
     private fun workspace()=HostReadCodec.workspace(JSONObject().put("hostId",scope.hostId).put("name","synthetic filtered events")
         .put("connectionMode","desktop-runtime").put("readTarget",CodexCommandCodec.target(scope))
         .put("agentConnectionState",JSONObject().put("runtimeConnected",true))
         .put("capabilities",JSONArray(listOf("events","commands:target-bound:v1","reply","queue")))
-        .put("projects",JSONArray()).put("threads",JSONArray().put(JSONObject().put("id","filtered-thread").put("hostId",scope.hostId).put("title","synthetic filtered events").put("state","running"))).toString())
+        .put("projects",JSONArray()).put("threads",JSONArray().put(JSONObject().put("id","filtered-thread").put("hostId",scope.hostId).put("title","synthetic filtered events").put("state","running")).also { rows ->
+            extraSidebarState?.let { rows.put(JSONObject().put("id","other-desktop-thread").put("hostId",scope.hostId).put("title","recent desktop work").put("state",it)) }
+        }).toString())
     private fun history(cursor: Long=0)=HostReadCodec.history(JSONObject().put("hostId",scope.hostId).put("threadId","filtered-thread")
         .put("readTarget",CodexCommandCodec.target(scope)).put("epoch","filtered-epoch").put("cursor",cursor)
         .put("runtime",JSONObject().put("state","running").put("turnId","synthetic-turn").put("canControl",true)
@@ -44,7 +48,7 @@ class MobileFilteredEventsTest {
         ui.waitUntil(30_000) { !ui.activity.session.restoring }
         ui.runOnIdle { owned=OwnedControlAcceptance(ui.activity,"filtered-event-controls") }
         val reader=object: HostReads {
-            override suspend fun workspace(client: MobileClient,projectCursor: String?,threadCursor: String?): MobileWorkspace { catalogs.incrementAndGet();return workspace() }
+            override suspend fun workspace(client: MobileClient,projectCursor: String?,threadCursor: String?): MobileWorkspace { catalogs.incrementAndGet();catalogGate?.await();return workspace() }
             override suspend fun history(client: MobileClient,threadId: String,cursor: String?): MobileHistory {
                 if(histories.incrementAndGet()>1)releaseHistory.await()
                 return history()
@@ -62,7 +66,7 @@ class MobileFilteredEventsTest {
         runBlocking { withTimeout(10_000) { assertEquals(0L,requestedCursors.receive()) } }
     }
     @After fun stop() {
-        observer?.cancel();releaseHistory.complete(Unit)
+        observer?.cancel();releaseHistory.complete(Unit);catalogGate?.complete(Unit)
         if(::owned.isInitialized)ui.runOnIdle { session.leaveForeground();owned.verifyDefault() }
     }
     private fun deliver(cursor: Long,ready: Boolean=true,reset: Boolean=false,snapshots: List<MobileHistory> = emptyList()) {
@@ -95,5 +99,31 @@ class MobileFilteredEventsTest {
         assertFalse(session.isWritable);releaseHistory.complete(Unit)
         ui.waitUntil(10_000) { !session.historyLoading&&session.isWritable&&session.canStop }
         assertEquals("original draft",session.text);assertEquals(120,session.messages.size)
+    }
+    @Test fun quietCatalogRefreshUpdatesOtherRowsWithoutReloadingConversationOrFlashingControls() {
+        val calls=catalogs.get();val reads=histories.get();val original=session.messages.map { it.id }
+        val gate=CompletableDeferred<Unit>();catalogGate=gate;extraSidebarState="idle"
+        val invalidations=AtomicInteger()
+        main { observer=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate).launch {
+            snapshotFlow { session.isWritable&&session.canStop&&!session.loading }.collect { if(!it)invalidations.incrementAndGet() }
+        } }
+        ui.runOnIdle { session.refresh(background=true) }
+        ui.waitUntil(5_000) { catalogs.get()==calls+1 }
+        assertFalse(session.loading);assertTrue(session.isWritable);assertTrue(session.canStop)
+        ui.runOnIdle { session.refresh(background=true) };assertEquals(calls+1,catalogs.get())
+        gate.complete(Unit);ui.waitUntil(5_000) { session.threads.any { it.id=="other-desktop-thread"&&it.state=="idle" } }
+        assertEquals(reads,histories.get());assertEquals(original,session.messages.map { it.id });assertEquals("original draft",session.text)
+        assertEquals(0,invalidations.get());assertTrue(session.isWritable);assertTrue(session.canStop)
+    }
+    @Test fun foregroundRefreshesConnectedSidebarOnTimerAndStopsInBackground() {
+        val calls=catalogs.get()
+        ui.runOnIdle { extraSidebarState="running";session.enterForeground() }
+        ui.waitUntil(5_000) { catalogs.get()>calls&&session.threads.any { it.id=="other-desktop-thread"&&it.state=="running" } }
+        val entered=catalogs.get()
+        ui.runOnIdle { extraSidebarState="idle" }
+        ui.waitUntil(22_000) { catalogs.get()>entered&&session.threads.any { it.id=="other-desktop-thread"&&it.state=="idle" } }
+        ui.runOnIdle { session.leaveForeground() };val stopped=catalogs.get()
+        Thread.sleep(16_000)
+        assertEquals(stopped,catalogs.get());assertEquals("original draft",session.text)
     }
 }

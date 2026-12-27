@@ -988,7 +988,7 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
     private val loadedHistorySelections = mutableMapOf<String, Pair<Long, Long>>()
     private val runs = mutableStateMapOf<String, String>()
     private val workspaces = mutableStateMapOf<String, MobileWorkspace>()
-    private class WorkspaceReadOwner(val navigation: Long,val connectionRevision: Long,val managementRevision: Long)
+    private class WorkspaceReadOwner(val navigation: Long,val connectionRevision: Long,val managementRevision: Long,val background: Boolean=false)
     private val workspaceManagementRevisions=mutableStateMapOf<String,Long>()
     private val loadingTargets = mutableStateMapOf<String,WorkspaceReadOwner>()
     private class HistoryReadOwner(val selection: Long,val connectionRevision: Long,val more: Boolean)
@@ -1014,7 +1014,13 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
         foregroundJob=tasks.launch {
             while(isActive) {
                 delay(15_000)
-                if(hasClient && selectedClient.isConnecting) { refresh(); loadHistory() }
+                if(hasClient) {
+                    // Selected-thread events cannot refresh other sidebar rows.
+                    // One foreground catalog read also discovers desktop chats;
+                    // it never reloads transcripts or submits an execution.
+                    refresh(background=true)
+                    if(selectedClient.isConnecting)loadHistory()
+                }
                 refreshPhoneReadingDirectory()
             }
         }
@@ -1308,7 +1314,7 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
     val workspace get() = workspaces[clientKey]
     val projects get() = if (selectedClient.isDemo && demo) DemoMobileData.projects.filter { it.hostId == selectedClient.id } else workspace?.projects.orEmpty()
     val threads get() = if (selectedClient.isDemo && demo) DemoMobileData.threads.filter { it.hostId == selectedClient.id } else workspace?.threads.orEmpty()
-    val loading get() = loadingTargets[clientKey]?.let { it.navigation==clientNavigationRevision && it.connectionRevision==(revisions[selectedClient.id] ?: 0)&&it.managementRevision==(workspaceManagementRevisions[clientKey] ?: 0) }==true
+    val loading get() = loadingTargets[clientKey]?.let { !it.background&&it.navigation==clientNavigationRevision && it.connectionRevision==(revisions[selectedClient.id] ?: 0)&&it.managementRevision==(workspaceManagementRevisions[clientKey] ?: 0) }==true
     val historyLoading get() = historyTargets[targetKey]?.let { it.selection==selectionRevision && it.connectionRevision==(revisions[selectedClient.id] ?: 0) }==true
     val historyCursor get() = historyPages[targetKey]?.nextCursor
     val sourceLabel get()=selectedClient.sourceLabel
@@ -1714,13 +1720,14 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
         synchronizeReadingPresentation();persistMetadata()
         return true
     }
-    fun refresh(more: Boolean = false, userInitiated: Boolean = false) {
+    fun refresh(more: Boolean = false, userInitiated: Boolean = false, background: Boolean = false) {
         val client = selectedClient
         if(client.migrationEasyWork!=null) {if(userInitiated)error=NativeMigrationEasyWorkGate.MESSAGE;return}
-        if (!localReady || client.isDemo || !hasClient || loading || incomingEasyWorkLink!=null) return
+        val reading=loadingTargets[clientKey]?.let { it.navigation==clientNavigationRevision && it.connectionRevision==(revisions[client.id] ?: 0)&&it.managementRevision==(workspaceManagementRevisions[clientKey] ?: 0) }==true
+        if (!localReady || client.isDemo || !hasClient || reading || incomingEasyWorkLink!=null) return
         val key = clientKey; val revision = revisions[client.id] ?: 0
         val old = workspace
-        val owner=WorkspaceReadOwner(clientNavigationRevision,revision,workspaceManagementRevisions[key] ?: 0)
+        val owner=WorkspaceReadOwner(clientNavigationRevision,revision,workspaceManagementRevisions[key] ?: 0,background)
         workspaceJob = tasks.launch {
             val successAtStart=connectionSuccesses[key] ?: 0
             loadingTargets[key] = owner

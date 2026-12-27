@@ -147,7 +147,7 @@ import androidx.compose.foundation.text.KeyboardOptions
         Text(t.tr("无需账号或连接电脑即可浏览示例、切换项目和体验对话。示例回复在手机本地生成，不会发送给电脑或 AI 服务。"),Modifier.padding(horizontal=32.dp,vertical=8.dp),fontSize=12.sp,color=colors.onSurfaceVariant)
         GroupTitle(t.tr("关于"))
         GroupCard {
-            Row(Modifier.fillMaxWidth().padding(16.dp)) { Text("Agent Hub",Modifier.weight(1f)); Text("0.1.0",color=colors.onSurfaceVariant) }
+            Row(Modifier.fillMaxWidth().padding(16.dp)) { Text("Agent Hub",Modifier.weight(1f)); Text(BuildConfig.VERSION_NAME,color=colors.onSurfaceVariant) }
             SettingsRow(t.tr("隐私政策"),"","settings-privacy-policy",icon="privacy") { open(t.privacyPolicyUrl) }
             SettingsRow(t.tr("帮助与支持"),"","settings-support",icon="help-circle") { open(t.supportUrl) }
             Text(t.tr("统一管理局域网内多台电脑上的 Agent 客户端，目前支持 Codex 和 Easy Work，后续可兼容更多客户端。\n\n一键切换客户端，随时发起任务，让 AI 自动完成并交付工作。"),Modifier.padding(horizontal=16.dp).padding(bottom=16.dp),fontSize=14.sp,color=colors.onSurfaceVariant)

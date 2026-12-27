@@ -1,5 +1,19 @@
 # 完整运行时连接与开发验收
 
+2026-11-27：原桌面共享工作区按目录更新时间排序、ID 去重及响应/事件新鲜度合并，实时 status 不再遗漏。目录状态不建立 loaded 控制订阅；Android 前台每 15 秒静默刷新工作区，源码/编译/手机安装分别验收。见[专项记录](acceptance/windows-shared-sidebar-20261127.md)。
+
+2026-11-27 F17／F31：原桌面共享连接的会话控制依据同一已认证原执行器的交互目录及准确 ID/cwd，独立于附件文件根目录；取代下方 2026-11-24“目录外只读”的控制限制。最新页轻量加入原执行器，冷打开及缓存缺失不误禁用控制；更早页不恢复执行，断线及错误目标仍拒绝。文件/附件边界、配对与未知输入不重放保持。源码、冻结增量部署、用户确认与未验收范围见[专项记录](acceptance/windows-desktop-control-scope-20261127.md)。
+
+2026-11-24 F17／F31：原桌面共享手机最新页在既有授权目录内通过轻量 `thread/resume` 加入同一执行器，验证准确目标后返回实时控制状态；目录外保持只读，更早页不恢复执行。工作区包含实际连接状态。Windows 隔离实读通过，正式部署与原生端验证分别记录于[专项记录](acceptance/windows-phone-control-20261124.md)。
+
+2026-11-24 Windows 原桌面共享连接：手机历史走原 App Server 的分页读取；目录确认的旧聊天在工作目录超出 Host 文件范围时可只读查看。附件和执行权限保持原规则。见[专项复验](acceptance/windows-shared-history-20261124.md)。
+
+2026-11-24 Windows 扫码身份修复：原桌面使用认证共享传输时，工作区 `connectionMode` 随完整机器目标保持 `desktop-runtime`；内部传输继续为 `shared-runtime`。普通共享运行时仍保留自身身份，手机完整身份与证书校验不放宽。见[复现、修复与实际验收范围](acceptance/windows-pairing-recovery-20261123.md#follow-up-public-pairing-identity-2026-11-24)。
+
+2026-11-23 Windows 扫码恢复：原桌面共享传输安装须显式保留私网发现配置；桌面 CLI 暂存副本按当前原包字节核对。恢复扫码 `/host` 与恢复原桌面 workspace 分开验证，仍运行的旧进程需正常重开；见[本次部署与待验范围](acceptance/windows-pairing-recovery-20261123.md)。
+
+2026-11-22 Windows 共享连接候选：原桌面的命名管道不再存在时，新增原生、无 Node 启动依赖的认证回环传输。原桌面与 Host 连接同一个官方 App Server；原目标身份保留，未知提交不重放，可选配置失败在读取输入前回退。隔离真实 CLI 和 Host 工作区通过，正式原桌面、模型与手机待正常重开后验收，见[本轮记录](acceptance/windows-shared-transport-20261122.md)。
+
 2026-11-14：原桌面 Adapter 明确支持消息流协议 11 与 13，归档检查与实时接收使用同一白名单；未知协议继续关闭受影响会话的控制。13 的 canonical history、revision、snapshot 与 Immer patches 沿用原投影，`acceptedTextChanges` 仅为上游转录缓存优化。Windows 重启前仍从准确管道 owner 发现实际程序及 CLI，不以应用构建号放行。源码、真实只读连接及正式部署分别见[连接修复记录](acceptance/desktop-stream13-20261114.md)。
 
 2026-11-14：Codex desktop-runtime 在历史、实时、完整与有界消息投影中统一轮次限定的重建序号 ID，并以同一标识维护阅读头与缓存重合。该转换只处理有准确原轮次的序号，不按正文删除消息、不改原桌面记录。实现与本机验证见[历史切换记录](acceptance/history-owner-identity-20261114.md)。

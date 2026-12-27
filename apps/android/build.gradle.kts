@@ -1,7 +1,31 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val androidVersionProperties = Properties().apply {
+    rootProject.file("apps/android/version.properties").inputStream().use { input ->
+        load(input.reader(Charsets.UTF_8))
+    }
+}
+val appVersionName = requireNotNull(androidVersionProperties.getProperty("versionName")) {
+    "apps/android/version.properties must define versionName"
+}
+val appVersionParts = appVersionName.split('.').map { it.toIntOrNull() }
+require(appVersionParts.size == 3 && appVersionParts.all { it != null }) {
+    "Android versionName must use MAJOR.MINOR.PATCH, for example 0.1.1"
+}
+val (appVersionMajor, appVersionMinor, appVersionPatch) = appVersionParts.map { it!! }
+require(appVersionMinor in 0..999 && appVersionPatch in 0..999) {
+    "Android versionName MINOR and PATCH must be below 1000"
+}
+val appVersionCodeLong = appVersionMajor * 1_000_000L + appVersionMinor * 1_000L + appVersionPatch
+require(appVersionCodeLong in 1..Int.MAX_VALUE.toLong()) {
+    "Android versionName produces an invalid versionCode"
+}
+val appVersionCode = appVersionCodeLong.toInt()
 
 // Opt-in separate install identity for acceptance, preserving DEV/release data.
 val acceptanceBuild = providers.gradleProperty("agentHubAcceptance").map {
@@ -22,8 +46,8 @@ android {
         applicationId = "com.easyai.agenthub.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -47,7 +71,20 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("packages/protocol/fixtures/mobile"))
 }
 
+val debugApkFlavor = if (acceptanceBuild) "acceptance" else "dev"
+tasks.register<Copy>("exportVersionedDebugApk") {
+    dependsOn("assembleDebug")
+    val apk = layout.buildDirectory.file("outputs/apk/debug/android-debug.apk")
+    from(apk)
+    into(layout.buildDirectory.dir("outputs/versioned"))
+    rename { _ -> "AgentHub-Android-$appVersionName-$debugApkFlavor-code$appVersionCode.apk" }
+    doFirst {
+        require(apk.get().asFile.isFile) { "Debug APK was not created at ${apk.get().asFile}" }
+    }
+}
+
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(project(":mobile-core"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.activity:activity-compose:1.13.0")

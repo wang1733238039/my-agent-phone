@@ -1,5 +1,19 @@
 # iOS / Android 功能与一致性清单
 
+2026-11-27 F03／F04：原桌面共享目录按最近更新时间合并，投影权威运行状态并防止旧分页/晚到响应覆盖；不从目录授予控制。Android 增加 15 秒前台静默列表刷新，需要新安装生效；iOS 共用 Host 改动，真机结果独立登记。见[专项记录](../acceptance/windows-shared-sidebar-20261127.md)。
+
+2026-11-27 F17／F31：原桌面目录确认的既有会话按电脑连接控制，不再以 Host 文件根目录限制旧会话；这是对 2026-11-24 目录外只读策略的修正。Android/iOS 共用 Host，UI 不变。冷打开控制状态与历史缓存分离，文件边界保持；Android 输入/发送按钮由用户确认，真实收发及 iOS 未新增通过。见[专项记录](../acceptance/windows-desktop-control-scope-20261127.md)。
+
+2026-11-24 F17／F31：Windows 原桌面共享连接按批读取手机历史。原目录确认的旧聊天可只读查看，文件及执行权限保持。Android／iOS 共用 Host，无客户端改动；正式私网接口已验证，手机界面待验。见[专项记录](../acceptance/windows-shared-history-20261124.md)。
+
+2026-11-24 F02／F03／F17／F31：Windows 原桌面共享传输的工作区公开连接模式按机器目标返回，修复 Android 扫码后“电脑运行时身份不匹配”。完整机器目标、证书、密钥与手机校验保持；普通共享连接不冒充原桌面。iOS 共用 Host，无手机 UI 修改。原生隔离复现、正式部署与手机结果分别记录于[专项记录](../acceptance/windows-pairing-recovery-20261123.md#follow-up-public-pairing-identity-2026-11-24)。
+
+2026-11-23 F02／F03／F17／F31：Windows 扫码恢复补充官方 CLI 暂存副本的字节核对，并在本机持久启用私网发现；双端共用 Host，完整机器目标、证书固定与未知输入不重放规则不变，手机 UI 无改动。七项辅助／隔离原生检查通过，正式入口可读取 `/host`；仍等待原桌面正常重开，手机配对与收发未验。见[本次记录](../acceptance/windows-pairing-recovery-20261123.md)。
+
+2026-11-22 F02／F03／F17／F31：Windows 原桌面共享传输候选支持认证的第二连接，保留配对的完整运行目标；启动失败在读取输入前回退，转发后未知输入不重放。Android/iOS 共用 Host 修复，手机 UI 不变。隔离真实 CLI 与 Host 工作区通过，正式桌面、模型与手机待验，见[专项记录](../acceptance/windows-shared-transport-20261122.md)。
+
+2026-11-16 F17／F31／UI05：Android EasyWork 接收队列保持 64 帧／64 MiB 总预算，读线程等待空位而非因突发回放断线；同一完整目标重连从已认证事件序号续接，服务端关闭立即进入恢复。原身份校验、未知输入不重放与历史内容保留。iOS 本轮未变，结果不跨端升级；实现、辅助检查、真实 Windows 协议与手机待验范围见[专项记录](../acceptance/easywork-replay-recovery-20261116.md)。
+
 2026-11-14 F02／F03／F17／F31：双端共用的 Codex Host 增加已检查的消息流协议 13，继续支持 11，未知协议不授予控制。共同断言是当前原 owner 的会话列表、canonical 历史与实时补丁可读取；身份、版本拒绝、轮次与未知提交不重放规则保持。两端 UI 不改；Windows 隔离真实 Host 读取成功，正式部署及手机操作分别记录于[专项记录](../acceptance/desktop-stream13-20261114.md)。
 
 2026-11-14 F17／F31／UI05：Codex Host 统一历史读取与原 owner 的轮次内序号标识，避免切换实时状态时重复旧消息或跨轮覆盖；相同正文的不同原消息继续保留。双端共用 Host，Android 实体手机只读切换及三次刷新通过，iOS、正式部署与新冷会话发送场景未新增验收，见[专项记录](../acceptance/history-owner-identity-20261114.md)。

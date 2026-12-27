@@ -140,6 +140,10 @@ export async function startRuntimeServer() {
     ...(process.env.CODEX_SHARED_SERVER_URL
       ? { sharedWebsocketUrl: process.env.CODEX_SHARED_SERVER_URL }
       : {}),
+    ...(process.env.CODEX_SHARED_SERVER_TOKEN_FILE
+      ? { sharedWebsocketTokenFile: resolve(process.env.CODEX_SHARED_SERVER_TOKEN_FILE) }
+      : {}),
+    ...(process.env.CODEX_SHARED_DESKTOP_ORIGINAL === '1' ? { sharedDesktopOriginal: true } : {}),
     ...(process.env.CODEX_DESKTOP_WINDOWS_CONFIG
       ? { windowsDesktopConfig: resolve(process.env.CODEX_DESKTOP_WINDOWS_CONFIG) }
       : {}),
