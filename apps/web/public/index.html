@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="在手机上查看和继续本机 Codex 会话。">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/conversation.css">
+  <link rel="stylesheet" href="/children.css">
+  <link rel="stylesheet" href="/accounts.css">
+  <link rel="stylesheet" href="/results.css">
+  <title>Codex 随行</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <section id="login-view" class="login-view" hidden>
+    <div class="login-card">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m12 9-7 7 7 7m8-14 7 7-7 7m-3-18-2 24"/></svg></div>
+      <p class="eyebrow">YOUR WORK, WITH YOU</p>
+      <h1>Codex 随行<span>离开电脑，也能继续。</span></h1>
+      <p class="login-description">你的会话、进展和下一条指令，<br>在这里接上。</p>
+      <nav class="auth-switch" aria-label="登录与注册">
+        <button id="auth-login" type="button" aria-pressed="true" aria-controls="login-form">登录</button>
+        <button id="auth-register" type="button" aria-pressed="false" aria-controls="registration-form">注册</button>
+      </nav>
+      <form id="login-form">
+        <label for="username">账号</label>
+        <input id="username" name="username" autocomplete="username" value="admin" required maxlength="100">
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="500">
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <button id="login-button" class="primary" type="submit">登录控制台 <span aria-hidden="true">→</span></button>
+        <p class="auth-help">还没有账号？<button id="login-register" class="auth-link" type="button">注册新账号</button></p>
+      </form>
+      <form id="registration-form" hidden>
+        <h2>创建你的独立账号</h2>
+        <p id="register-help" class="account-note">填写账号和密码即可注册，无需邀请码。新账号默认开通 30 天服务，注册成功后即可绑定自己的电脑。</p>
+        <label for="register-username">账号</label>
+        <input id="register-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="80" pattern="[a-zA-Z0-9][a-zA-Z0-9_.@\-]{2,79}" placeholder="字母、数字或邮箱" aria-describedby="register-help">
+        <label for="register-password">设置密码</label>
+        <input id="register-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少 10 个字符">
+        <label for="register-confirm">确认密码</label>
+        <input id="register-confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+        <p id="register-error" class="error" role="alert" hidden></p>
+        <button id="register-submit" class="primary" type="submit">注册并登录</button>
+        <button id="register-back" class="text-button full" type="button">已有账号，返回登录</button>
+      </form>
+      <p class="login-footnote">连接你自己的电脑 · 使用现有 Codex 配置</p>
+    </div>
+    <p class="login-bottom">CODEX / PERSONAL CONSOLE</p>
+  </section>
+
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar" aria-label="会话导航">
+      <header class="brand-row">
+        <div class="brand-mark small" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m12 9-7 7 7 7m8-14 7 7-7 7m-3-18-2 24"/></svg></div>
+        <div><strong class="brand-name">Codex 随行</strong><span class="brand-subtitle">你的工作，随时接上</span></div>
+        <button class="icon-button desktop-status" data-action="status" aria-label="连接信息"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></button>
+      </header>
+      <div class="list-toolbar">
+        <button id="device-button" class="device-switch" type="button" data-action="devices" aria-label="切换或管理电脑" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="/device-icons.svg#monitor"/></svg><span id="device-label">选择电脑</span><svg aria-hidden="true"><use href="/device-icons.svg#chevron-down"/></svg>
+        </button>
+        <div class="connection-strip"><span id="connection-dot" class="status-dot"></span><span id="connection-label">正在连接电脑</span><span id="connection-time"></span></div>
+        <button id="account-banner" class="account-banner" data-action="account" type="button"><span id="account-banner-label">账户与套餐</span><span aria-hidden="true">→</span></button>
+        <div class="list-heading"><h1 id="list-title">会话</h1><span id="thread-count" class="count">—</span><button id="new-thread-button" class="icon-button refresh-button" type="button" aria-label="新建对话" aria-haspopup="dialog" title="新建对话"><svg aria-hidden="true"><use href="/device-icons.svg#plus"/></svg></button><button class="icon-button" data-action="refresh" aria-label="刷新会话"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 11.5-2L20 8M4 16l2.5 3A7 7 0 0 0 18 17"/></svg></button></div>
+      </div>
+      <label class="search-box" for="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" autocomplete="off" placeholder="搜索会话、内容摘要或项目" aria-label="搜索会话"></label>
+      <nav class="desktop-tabs" aria-label="会话分类"><button class="tab active" data-view="recent" aria-current="page">最近会话</button><button class="tab" data-view="archived">已归档</button></nav>
+      <div id="list-error" class="inline-notice" role="alert" hidden></div>
+      <nav id="result-filters" class="result-filters" aria-label="结果筛选"><button type="button" data-result-filter="all" aria-pressed="true">全部</button><button id="unread-results" type="button" data-result-filter="unread" aria-pressed="false">未读结果 <span id="unread-count">0</span></button></nav>
+      <div class="group-toolbar"><span id="group-summary">项目分类</span><button id="collapse-groups" class="text-button" type="button">全部收起</button></div>
+      <nav id="thread-list" class="thread-list" aria-label="会话列表" aria-live="polite"></nav>
+      <footer class="sidebar-footer"><span id="computer-name">我的电脑</span><button class="text-button" data-action="logout">退出登录</button></footer>
+    </aside>
+
+    <main id="main" class="conversation" tabindex="-1">
+      <div id="welcome" class="welcome">
+        <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="10" width="38" height="30" rx="5"/><path d="M17 49h20m-10-9v9"/><rect x="39" y="28" width="17" height="29" rx="4"/><path d="M46 51h3M18 20l6 5-6 5m11 0h8"/></svg></div>
+        <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>把工作带在身边</h2><p>选择一个会话，查看最新进展。<br>电脑在线时，可以从这里继续。</p>
+        <span class="welcome-note">会话来自你的电脑 · 已打开的历史自动缓存</span>
+      </div>
+      <section id="chat" class="chat" aria-label="聊天详情" hidden>
+        <header class="chat-header">
+          <button class="icon-button back-button" data-action="back" aria-label="返回会话列表"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button>
+          <div class="chat-heading"><button id="chat-device-button" class="chat-device" type="button" data-action="devices" aria-label="切换电脑" aria-haspopup="dialog"><span id="chat-device-name">选择电脑</span><svg aria-hidden="true"><use href="/device-icons.svg#chevron-down"/></svg></button><div class="chat-title-row"><h2 id="chat-title"></h2><button id="family-button" class="family-button" type="button" aria-haspopup="dialog" aria-controls="family-dialog" hidden><span id="family-button-label">子对话</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p id="chat-project"></p></div>
+          <span id="chat-badge" class="badge">历史</span>
+          <button class="icon-button" data-action="account" type="button" aria-label="账户与套餐" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
+        </header>
+        <div id="cache-banner" class="cache-banner" role="status" hidden></div>
+        <div id="execution-status" class="execution-status" role="status"></div>
+        <details id="queue-panel" class="queue-panel" hidden><summary id="queue-summary">待执行消息</summary><div id="queue-list"></div></details>
+        <div id="messages" class="messages" tabindex="0" aria-label="聊天记录" aria-busy="false"></div>
+        <div id="approval-panel" class="approval-panel" hidden></div>
+        <div id="child-readonly" class="child-readonly" hidden><span>子对话 · 仅查看</span><button id="return-main-thread" class="secondary" type="button">返回主对话</button></div>
+        <footer id="composer-wrap" class="composer-wrap">
+          <p id="composer-status" class="composer-status"></p>
+          <p id="delivery-status" class="delivery-status" role="status" hidden></p>
+          <form id="composer" class="composer">
+            <div id="attachment-drafts" class="attachment-drafts" aria-label="本条消息的材料" hidden></div>
+            <input id="attachment-input" type="file" multiple class="sr-only" tabindex="-1" aria-label="选择图片、文件或视频">
+            <label class="sr-only" for="message">发送消息</label><textarea id="message" rows="1" maxlength="32000" placeholder="发消息，或继续追加指令…"></textarea>
+            <div class="composer-actions">
+              <button id="attach-button" class="icon-button attachment-button" type="button" aria-label="添加图片、文件或视频" title="添加材料"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 6-6a4 4 0 0 1 6 6L9 22a6 6 0 0 1-8-8L12 3m-7 12 9-9a2 2 0 0 1 3 3l-9 9"/></svg></button>
+              <button id="composer-settings-button" class="composer-settings-button" type="button" data-action="composer-settings" aria-haspopup="dialog" aria-controls="composer-settings-dialog" aria-label="消息设置：模型、思考和发送方式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="composer-settings-label">设置</span></button>
+              <span class="keyboard-hint">Ctrl / ⌘ Enter 发送</span>
+              <button id="stop-button" class="secondary" type="button" data-action="stop" hidden>停止</button>
+              <button id="send-button" class="primary" type="submit" aria-label="发送消息"><span id="send-label" class="sr-only">发送消息</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            </div>
+          </form>
+        </footer>
+      </section>
+    </main>
+    <nav class="mobile-nav" aria-label="主要导航"><button class="active" data-view="recent" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v13H9l-4 4V4Z"/><path d="M9 8h6m-6 4h4"/></svg><span>会话</span></button><button data-view="archived"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM3 4h18v4H3zm7 8h4"/></svg><span>归档</span></button><button data-action="status"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>连接</span></button></nav>
+  </div>
+
+  <dialog id="family-dialog" class="family-dialog" aria-labelledby="family-title">
+    <form method="dialog" class="dialog-heading"><div><h2 id="family-title">切换对话</h2><p id="family-summary" class="family-summary"></p></div><button class="icon-button" aria-label="关闭对话切换"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+    <nav id="family-list" class="family-list" aria-label="主对话与子对话"></nav>
+    <div class="family-note"><button id="create-child" class="secondary full" type="button">新建子对话</button><p>在当前对话下新建，继承上下文；进入子对话后可直接发送消息。</p><p id="child-create-status" role="status"></p></div>
+  </dialog>
+  <dialog id="status-dialog"><form method="dialog" class="dialog-heading"><h2>连接信息</h2><button class="icon-button" aria-label="关闭连接信息">×</button></form><div id="status-detail"></div><p class="dialog-note">电脑需要保持开机并运行连接程序。离线时可查看已缓存的列表和历史。</p><button class="secondary full" data-action="account" type="button">账户与套餐</button><button class="text-button full" data-action="logout">退出登录</button></dialog>
+  <dialog id="account-dialog" aria-labelledby="account-title">
+    <form method="dialog" class="dialog-heading"><h2 id="account-title">账户与套餐</h2><button class="icon-button" aria-label="关闭账户与套餐"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
+    <div id="account-summary" class="account-summary"></div>
+    <p id="account-service-note" class="account-note"></p>
+    <button id="open-admin" class="primary full" type="button" hidden>管理用户与邀请</button>
+    <details class="account-section"><summary>修改登录密码</summary>
+      <form id="account-password-form" class="account-form">
+        <label for="account-current-password">当前密码<input id="account-current-password" type="password" autocomplete="current-password" required maxlength="500"></label>
+        <label for="account-new-password">新密码<input id="account-new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少 10 个字符"></label>
+        <p id="account-password-error" class="error" role="alert" hidden></p>
+        <button class="secondary full" type="submit">修改并重新登录</button>
+      </form>
+    </details>
+    <details id="account-delete-section" class="account-section" hidden><summary>删除账号与云端数据</summary>
+      <p class="account-note">删除绑定关系、云端会话缓存和附件。电脑上的 Codex 原始会话保留。此操作无法撤销。</p>
+      <form id="account-delete-form" class="account-form">
+        <label for="account-delete-name">输入完整账号<input id="account-delete-name" required autocomplete="off" maxlength="80"></label>
+        <label for="account-delete-password">登录密码<input id="account-delete-password" type="password" autocomplete="current-password" required maxlength="500"></label>
+        <p id="account-delete-error" class="error" role="alert" hidden></p>
+        <button class="secondary danger-text full" type="submit">永久删除账号</button>
+      </form>
+    </details>
+    <button class="text-button full" data-action="logout" type="button">退出登录</button>
+  </dialog>
+  <dialog id="admin-dialog" class="admin-dialog" aria-labelledby="admin-title">
+    <form method="dialog" class="dialog-heading"><div><p class="eyebrow">HOSTED ACCOUNTS</p><h2 id="admin-title">用户与邀请</h2></div><button class="icon-button" aria-label="关闭用户管理"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
+    <p class="account-note">在同一服务开通独立账号。这里仅显示账号状态与电脑数量。</p>
+    <p id="admin-error" class="error" role="alert" hidden></p>
+    <details id="admin-create-section" class="account-section" open><summary>开通用户</summary>
+      <form id="admin-create-form" class="account-form">
+        <label for="admin-create-mode">开通方式<select id="admin-create-mode"><option value="invite">生成邀请，让用户自己设置密码</option><option value="account">直接创建账号</option></select></label>
+        <div id="admin-credentials" hidden>
+          <label for="admin-username">账号<input id="admin-username" autocomplete="off" minlength="3" maxlength="80"></label>
+          <label for="admin-password">初始密码<input id="admin-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="至少 10 个字符"></label>
+        </div>
+        <div class="account-fields">
+          <label for="admin-service-days">服务天数<input id="admin-service-days" type="number" min="1" max="3660" value="30" required></label>
+          <label for="admin-device-limit">电脑上限<input id="admin-device-limit" type="number" min="1" max="50" value="3" required></label>
+          <label id="admin-invite-validity-label" for="admin-invite-validity">邀请有效天数<input id="admin-invite-validity" type="number" min="1" max="30" value="7" required></label>
+        </div>
+        <button id="admin-create-submit" class="primary" type="submit">生成一次性邀请</button>
+      </form>
+      <div id="admin-invite-result" class="invite-result" hidden>
+        <label for="admin-invite-link">邀请链接 · 仅本次可复制</label>
+        <input id="admin-invite-link" readonly aria-label="一次性邀请链接">
+        <p class="account-note">把链接交给这一位用户；成功注册后失效。服务天数从兑换时起算。</p>
+        <button id="admin-copy-invite" class="secondary" type="button">复制邀请链接</button>
+      </div>
+    </details>
+    <section class="admin-users" aria-labelledby="admin-users-title">
+      <div class="admin-list-heading"><h3 id="admin-users-title">账号</h3><button id="admin-refresh" class="text-button" type="button">刷新</button></div>
+      <form id="admin-search-form" class="admin-search"><label class="sr-only" for="admin-search">搜索账号</label><input id="admin-search" type="search" placeholder="搜索账号" maxlength="100"><button class="secondary" type="submit">搜索</button></form>
+      <div id="admin-users" aria-live="polite"></div>
+      <button id="admin-load-more" class="secondary full" type="button" hidden>加载更多账号</button>
+    </section>
+    <details class="account-section"><summary>最近的邀请</summary><div id="admin-invitations"></div></details>
+  </dialog>
+  <dialog id="admin-edit-dialog" aria-labelledby="admin-edit-title">
+    <form method="dialog" class="dialog-heading"><h2 id="admin-edit-title">管理账号</h2><button class="icon-button" aria-label="关闭账号管理"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
+    <p id="admin-edit-summary" class="account-note"></p>
+    <p id="admin-edit-error" class="error" role="alert" hidden></p>
+    <form id="admin-renew-form" class="account-form">
+      <label for="admin-renew-days">增加服务天数<input id="admin-renew-days" type="number" min="1" max="3660" value="30" required></label>
+      <button class="primary full" type="submit">确认续期</button>
+    </form>
+    <form id="admin-limits-form" class="account-form account-section">
+      <label for="admin-edit-expiry">到期时间（本地时间）<input id="admin-edit-expiry" type="datetime-local" required></label>
+      <label for="admin-edit-limit">电脑上限<input id="admin-edit-limit" type="number" min="1" max="50" required></label>
+      <button class="secondary full" type="submit">保存期限与上限</button>
+    </form>
+    <button id="admin-toggle-user" class="secondary full" type="button">停用账号</button>
+    <details class="account-section"><summary>重置用户密码</summary><form id="admin-reset-password-form" class="account-form"><label for="admin-reset-password">新密码<input id="admin-reset-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label><button class="secondary full" type="submit">重置并使旧登录失效</button></form></details>
+    <details class="account-section"><summary>删除用户</summary><form id="admin-delete-form" class="account-form"><p class="account-note">永久删除用户云端缓存与设备凭据，无法撤销。</p><label for="admin-delete-name">输入完整账号<input id="admin-delete-name" autocomplete="off" maxlength="80" required></label><button class="secondary danger-text full" type="submit">永久删除用户</button></form></details>
+  </dialog>
+  <dialog id="composer-settings-dialog" aria-labelledby="composer-settings-title">
+    <form method="dialog" class="dialog-heading"><h2 id="composer-settings-title">消息设置</h2><button class="icon-button" aria-label="关闭消息设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+    <p class="settings-intro">模型与思考设置按电脑和会话保存；发送方式只用于本次操作。</p>
+    <div class="composer-options">
+      <label for="model-select">模型<select id="model-select" aria-label="下一轮模型"><option value="">跟随会话</option></select></label>
+      <label for="effort-select">思考强度<select id="effort-select" aria-label="思考强度"><option value="">跟随模型</option></select></label>
+      <label for="send-mode">发送方式<select id="send-mode" aria-label="发送方式"><option value="auto">正常 / 排队</option><option value="steer">补充本轮</option></select></label>
+    </div>
+    <p id="models-note" class="models-note"></p>
+    <p id="attachment-note" class="attachment-note"></p>
+    <form method="dialog"><button class="primary full" type="submit">完成</button></form>
+  </dialog>
+  <dialog id="devices-dialog" aria-labelledby="devices-title">
+    <form method="dialog" class="dialog-heading"><h2 id="devices-title">我的电脑</h2><button class="icon-button" aria-label="关闭电脑列表"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
+    <div id="devices-list" class="devices-list"></div>
+    <div class="pair-toolbar"><button id="pair-button" class="secondary" type="button" data-action="pair"><svg aria-hidden="true"><use href="/device-icons.svg#plus"/></svg>添加电脑</button><a href="/api/connection-guide" class="text-button download-link" download>接入文档</a><a href="/api/agent-package" class="text-button download-link" download>下载连接程序</a></div>
+    <div id="pair-result" class="pair-result" hidden><div class="pair-code-row"><output id="pair-code" aria-label="一次性配对码"></output><button class="icon-button" type="button" data-action="copy-pair" aria-label="复制配对码" title="复制配对码"><svg aria-hidden="true"><use href="/device-icons.svg#copy"/></svg></button></div><p id="pair-expiry" class="pair-expiry"></p></div>
+  </dialog>
+  <dialog id="new-thread-dialog" aria-labelledby="new-thread-title">
+    <form method="dialog" class="dialog-heading"><h2 id="new-thread-title">新建对话</h2><button class="icon-button" aria-label="关闭新建对话"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
+    <p id="new-thread-computer" class="settings-intro"></p>
+    <form id="new-thread-form" class="new-thread-form">
+      <label for="new-thread-project">项目与目录<select id="new-thread-project" required></select></label>
+      <label for="new-thread-name">对话标题 <span>可选</span><input id="new-thread-name" maxlength="120" placeholder="例如：整理下周的工作计划" autocomplete="off"></label>
+      <p class="settings-intro">使用所选电脑现有 Codex 配置。创建后即可发送第一条消息和材料。</p>
+      <p id="new-thread-error" class="error" role="alert" hidden></p>
+      <button id="create-thread-submit" class="primary full" type="submit">创建并打开</button>
+    </form>
+  </dialog>
+  <dialog id="attachment-preview-dialog" class="attachment-preview-dialog" aria-labelledby="attachment-preview-title">
+    <header class="attachment-preview-header">
+      <div><h2 id="attachment-preview-title">图片预览</h2><p id="attachment-preview-name"></p></div>
+      <form method="dialog"><button class="icon-button" aria-label="关闭图片预览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+    </header>
+    <div id="attachment-preview-viewport" class="attachment-preview-viewport">
+      <img id="attachment-preview-image" class="attachment-preview-image" alt="">
+      <p id="attachment-preview-status" role="status">正在加载图片…</p>
+    </div>
+    <footer class="attachment-preview-actions">
+      <button id="attachment-preview-zoom" class="secondary" type="button" aria-pressed="false">放大查看</button>
+      <button id="attachment-preview-remove" class="secondary danger-text" type="button" hidden>从待发送中移除</button>
+      <button id="attachment-preview-retry" class="secondary" type="button" hidden>重新加载</button>
+      <a id="attachment-preview-download" class="secondary" download>下载原图</a>
+    </footer>
+  </dialog>
+  <dialog id="result-preview-dialog" class="result-preview-dialog" aria-labelledby="result-preview-title">
+    <header class="result-preview-header">
+      <div class="result-preview-heading"><h2 id="result-preview-title">文件与表格</h2><p id="result-preview-name"></p><p id="result-preview-note" role="status"></p></div>
+      <form method="dialog"><button class="icon-button" aria-label="关闭文件预览"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+    </header>
+    <label id="result-sheet-label" class="result-sheet-label" for="result-sheet-select" hidden>工作表<select id="result-sheet-select"></select></label>
+    <div id="result-preview-body" class="result-preview-body" tabindex="0" aria-label="文件预览内容"></div>
+    <footer class="result-preview-actions"><button id="result-preview-retry" class="secondary" type="button" hidden>重试</button><a id="result-preview-download" class="primary" download>下载原文件</a></footer>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/vendor/marked.js" defer></script>
+  <script src="/vendor/purify.js" defer></script>
+  <script src="/attachments.js" defer></script>
+  <script src="/results.js" defer></script>
+  <script src="/inbox.js" defer></script>
+  <script src="/children.js" defer></script>
+  <script src="/accounts.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
