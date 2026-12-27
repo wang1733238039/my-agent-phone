@@ -1,4 +1,13 @@
+import { realpathSync } from 'node:fs';
 import { list, object, string, type WireObject } from './runtime.js';
+
+function canonicalRoot(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
+}
 
 /** Match the original owner's current model read, ahead of retained prior-turn settings. */
 export function desktopModelSettings(state: WireObject): { model: string; effort: string | null } {
@@ -53,6 +62,7 @@ export const permissionModes = ['read-only', 'guardian-approvals', 'full-access'
 export function permissionSettings(mode: string, cwd: string): WireObject {
   if (!permissionModes.includes(mode as (typeof permissionModes)[number]))
     throw new Error('无效权限模式');
+  const root = canonicalRoot(cwd);
   return {
     permissions:
       mode === 'read-only'
@@ -69,7 +79,7 @@ export function permissionSettings(mode: string, cwd: string): WireObject {
         ? { type: 'dangerFullAccess' }
         : mode === 'read-only'
           ? { type: 'readOnly' }
-          : { type: 'workspaceWrite', writableRoots: [cwd], networkAccess: false },
+          : { type: 'workspaceWrite', writableRoots: [root], networkAccess: false },
   };
 }
 
@@ -81,6 +91,7 @@ export function configuredPermissionSettings(config: WireObject, cwd: string): W
   if (!configured) return permissionSettings('guardian-approvals', cwd);
   const mode = string(config.sandbox_mode) || 'workspace-write';
   const workspace = object(config.sandbox_workspace_write);
+  const root = canonicalRoot(cwd);
   const sandboxPolicy =
     mode === 'danger-full-access'
       ? { type: 'dangerFullAccess' }
@@ -88,7 +99,9 @@ export function configuredPermissionSettings(config: WireObject, cwd: string): W
         ? { type: 'readOnly' }
         : {
             type: 'workspaceWrite',
-            writableRoots: [...new Set([cwd, ...list(workspace.writable_roots).map(string)])],
+            writableRoots: [
+              ...new Set([root, ...list(workspace.writable_roots).map(string).map(canonicalRoot)]),
+            ],
             networkAccess: workspace.network_access === true,
             excludeTmpdirEnvVar: workspace.exclude_tmpdir_env_var === true,
             excludeSlashTmp: workspace.exclude_slash_tmp === true,

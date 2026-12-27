@@ -32,12 +32,25 @@ if (sdk && existsSync(sdk)) {
 const args = process.argv.slice(2);
 const nativeHome = env.KOTLIN_NATIVE_HOME ?? local.kotlinNativeHome;
 if (nativeHome) args.push('-Pkotlin.native.home=' + nativeHome);
-const child = spawn(resolve(root, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'), args, {
-  cwd: root,
-  env,
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-});
+const executable = resolve(root, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
+const quoteWindowsArgument = (value) => {
+  const text = String(value);
+  if (!/[ \t"]/.test(text)) return text;
+  return '"' + text.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/g, '$1$1') + '"';
+};
+const child =
+  process.platform === 'win32'
+    ? spawn(
+        process.env.ComSpec || 'cmd.exe',
+        ['/d', '/c', [executable, ...args].map(quoteWindowsArgument).join(' ')],
+        {
+          cwd: root,
+          env,
+          stdio: 'inherit',
+          windowsVerbatimArguments: true,
+        },
+      )
+    : spawn(executable, args, { cwd: root, env, stdio: 'inherit' });
 child.once('error', (error) => {
   console.error(error.message);
   process.exitCode = 1;

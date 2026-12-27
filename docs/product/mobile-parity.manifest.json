@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "product": "Agent Hub mobile parity",
+  "product": "My Agent Phone mobile parity",
   "baselineCommit": "6979168c52b5cdb495b771de38aa93146ad7801d",
   "sourceAliases": {
     "UI": [
@@ -26301,6 +26301,43 @@
       "summary": "Format the merged desktop adapter source while retaining all runtime behavior.",
       "files": {
         "packages/codex-adapter/src/desktop-platform.ts": "d468ee0dd105ebfe4dc8279a2b8dc827f4cb73466a56a4cdf204c0d6b667612d"
+      }
+    },
+    {
+      "id": "windows-sandbox-root-canonicalization-20261227",
+      "baseCommit": "6d1b286",
+      "features": [
+        "F17",
+        "F31"
+      ],
+      "summary": "Canonicalize Windows workspace roots before emitting workspaceWrite sandbox policies so 8.3 temporary paths match the real writable root. Runtime smoke passes on Windows; no device acceptance or deployment claim.",
+      "files": {
+        "packages/codex-adapter/src/generation-settings.ts": "09bc43374cb9f995f06d450704989ba9d2ef2c7fad2ee20c0b0e717303b55b86"
+      }
+    },
+    {
+      "id": "windows-runtime-diagnostics-without-cli-20261227",
+      "baseCommit": "6d1b286",
+      "features": [
+        "F17",
+        "F31"
+      ],
+      "summary": "Keep the Windows desktop Host available for health and history diagnostics when CODEX_EXECUTABLE is absent; prepared desktop creation remains disabled until an explicit CLI path is configured. No device acceptance or deployment claim.",
+      "files": {
+        "apps/host-agent/src/runtime-server.ts": "f28191485381b216402910ab1bd82b7d19f1edf12bf12a20c94b4ad6f60d2f2a",
+        "scripts/runtime-reconnect-diagnostics.test.mjs": "e23e2979fe2ff04529bf9059427ea372660938efa0d4ae184cd8096c400700e8"
+      }
+    },
+    {
+      "id": "windows-gradle-path-spaces-20261227",
+      "baseCommit": "6d1b286",
+      "features": [
+        "F17",
+        "F31"
+      ],
+      "summary": "Invoke the Windows Gradle wrapper through a quoted command line so this workspace's spaces and non-ASCII path no longer split the wrapper executable. Android SDK and Gradle distribution availability remain separate environment checks.",
+      "files": {
+        "scripts/mobile/gradle.mjs": "01e54ac01e3eee7a453d608425ce6cce1286805627779b38868f4da45a2dc9a2"
       }
     }
   ]

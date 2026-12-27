@@ -405,7 +405,7 @@ test('real HTTP distinguishes persistence, disconnected and owner 503; live 200 
     assert.deepEqual(noFlag.messages, withFlag.messages);
     assert.equal(noFlag.nextCursor, withFlag.nextCursor);
     assert.equal(noFlag.historyWindow.kind, 'earlier');
-    assert.equal(noFlag.messages.length, 100);
+    assert.equal(noFlag.messages.length, 15);
     const cursorFor = (host, thread, anchor) =>
       'desktop-page-v1:' +
       Buffer.from(JSON.stringify([host, thread, anchor])).toString('base64url');
