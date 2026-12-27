@@ -34,7 +34,8 @@ import {
 } from './runtime.js';
 
 // Experimental desktop coordination protocol, isolated from the public app-server RPC.
-// This profile was inspected and verified against this desktop build, not promised by OpenAI.
+// The legacy default is retained for fixtures. Supported wire profiles are
+// shared with archive inspection; application versions never grant readiness.
 export const desktopProfile = { version: '26.1002.52244', streamVersion: 11 };
 export { desktopBuilds } from './desktop-platform.js';
 const versions: Record<string, number> = {

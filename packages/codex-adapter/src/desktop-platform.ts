@@ -959,8 +959,8 @@ export function inspectDesktopArchive(path: string): { version: string; asarSha2
         supportsDesktopStreamVersion(
           Number(/"thread-stream-state-changed"\s*:\s*(\d+)(?=\s*[,}])/.exec(value)?.[1]),
         ) &&
-        /"thread-follower-start-turn":2/.test(value) &&
-        /"thread-follower-interrupt-turn":4/.test(value);
+          /"thread-follower-start-turn"\s*:\s*2(?=\s*[,}])/.test(value) &&
+          /"thread-follower-interrupt-turn"\s*:\s*4(?=\s*[,}])/.test(value);
       // Keep validating later selected entries even after finding the profile.
     }
     if (!transport || !profile) throw new Error('Desktop protocol profile not recognized');

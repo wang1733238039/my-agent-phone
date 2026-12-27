@@ -2,6 +2,8 @@
 
 2026-11-15 Windows 冷会话修复：桌面 IPC 显式接受 profile 11／13，未知版本撤销控制；MSIX 打开按已认证 pipe owner 的应用 ID 定向激活。提升权限 Host 通过同用户交互 shell 启动固定 helper，helper 重新验证 pipe。只有准确原 owner 新鲜回报才记为 opened，未知输入不会重放。手机 UI 与消息协议不变，当前正式 Host 的真机结果见[专项记录](acceptance/windows-packaged-thread-open-20261115.md)。
 
+2026-11-14：原桌面 Adapter 明确支持消息流协议 11 与 13，归档检查与实时接收使用同一白名单；未知协议继续关闭受影响会话的控制。13 的 canonical history、revision、snapshot 与 Immer patches 沿用原投影，`acceptedTextChanges` 仅为上游转录缓存优化。Windows 重启前仍从准确管道 owner 发现实际程序及 CLI，不以应用构建号放行。源码、真实只读连接及正式部署分别见[连接修复记录](acceptance/desktop-stream13-20261114.md)。
+
 2026-11-14：Codex desktop-runtime 在历史、实时、完整与有界消息投影中统一轮次限定的重建序号 ID，并以同一标识维护阅读头与缓存重合。该转换只处理有准确原轮次的序号，不按正文删除消息、不改原桌面记录。实现与本机验证见[历史切换记录](acceptance/history-owner-identity-20261114.md)。
 
 ## Windows 原生建议 Responses 转发退役

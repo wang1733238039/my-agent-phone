@@ -1,5 +1,7 @@
 # iOS / Android 功能与一致性清单
 
+2026-11-14 F02／F03／F17／F31：双端共用的 Codex Host 增加已检查的消息流协议 13，继续支持 11，未知协议不授予控制。共同断言是当前原 owner 的会话列表、canonical 历史与实时补丁可读取；身份、版本拒绝、轮次与未知提交不重放规则保持。两端 UI 不改；Windows 隔离真实 Host 读取成功，正式部署及手机操作分别记录于[专项记录](../acceptance/desktop-stream13-20261114.md)。
+
 2026-11-14 F17／F31／UI05：Codex Host 统一历史读取与原 owner 的轮次内序号标识，避免切换实时状态时重复旧消息或跨轮覆盖；相同正文的不同原消息继续保留。双端共用 Host，Android 实体手机只读切换及三次刷新通过，iOS、正式部署与新冷会话发送场景未新增验收，见[专项记录](../acceptance/history-owner-identity-20261114.md)。
 
 2026-11-13 F17／F31／UI05 补充：双端已接入共享快照排序规则，避免旧历史和旧事件覆盖新任务状态；较早前缀页保留当前运行时。共享 JVM 139 项通过，Android 应用及测试 Kotlin 编译通过；原生执行、真机视觉和 iOS 构建未验收，见[专项记录](../acceptance/thread-filtered-events-20261113.md#additional-active-task-investigation)。
