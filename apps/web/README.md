@@ -1,12 +1,12 @@
-# Codex 随行
+# My Agent Phone 网页版
 
-Codex 随行是一个免费开源的自托管网页工具：用手机浏览器查看多台电脑上的 Codex 会话，并在目标电脑在线时继续会话。每台电脑继续使用自己的 Codex、中转站配置和项目文件，服务器只负责网页、登录、消息中继与缓存。
+My Agent Phone 网页版（原 Codex 随行）是一个免费开源的自托管工具：用手机浏览器查看多台电脑上的 Codex 会话，并在目标电脑在线时继续会话。每台电脑继续使用自己的 Codex、中转站配置和项目文件，服务器只负责网页、登录、消息中继与缓存。
 
 本仓库对应免费自托管版。你需要准备自己的 Linux 服务器、域名、HTTPS 和备份策略。托管服务可以使用同一套代码部署，但由服务提供方负责服务器和运维；本仓库不包含任何生产账号、密钥、会话或托管配置。
 
 当前源码版本为 **0.6.12**，返回文件预览已通过本地测试及公网实例验证；其他部署实例需服务端与电脑连接程序配套升级。支持同一实例内的独立账号、自助注册、账号数据隔离、设备归属和服务期限管理。新用户在首页点击“注册”，填写账号和密码即可创建账号并自动登录，无需邀请码或管理员审批。账号和加盐密码哈希保存到 SQLite，新账号默认开通 30 天服务、最多绑定 3 台电脑（上限可由服务端配置）。管理员可以查看、续期和停用用户；尚未接入在线支付或自动扣款。旧连接程序保持兼容，无需重新配对；打开返回文件需连接程序 0.6.12。Windows 连接程序已有实机验证；macOS 提供安装分支但尚未实机验收，Linux 连接端暂未验证。
 
-项目名称统一为“GitHub 网页端”（本仓库）、“本地网页端”（部署实例）与“Codex 手机版”（独立原生 App）。见[项目定义](docs/project-definitions.md)。连接程序 **0.6.0** 引入基于 Agent Hub 的原桌面适配；能力和当前验证范围见[桌面适配](docs/desktop-adapter.md)。
+网页当前仍使用既有登录、缓存和电脑连接协议；与 My Agent Phone 原生 App 的账户、电脑配对和会话尚未打通。连接程序 **0.6.0** 引入了基于 Agent Hub 的桌面适配，其代码与当前 Host 适配器尚未合并为一个构建产物；历史边界和验证范围见[桌面适配](docs/desktop-adapter.md)。
 
 ```text
 手机浏览器 → 你的 HTTPS 服务器（网页、登录、缓存）
@@ -45,12 +45,12 @@ Codex 随行是一个免费开源的自托管网页工具：用手机浏览器�
 
 需要 Node.js 24 或更高版本，以及已安装并可运行的 Codex。
 
-```powershell
-git clone https://github.com/wang1733238039/codex-phone.git
-cd codex-phone
-npm.cmd ci --ignore-scripts
-npm.cmd run setup
-npm.cmd run local
+在 My Agent Phone 主仓库根目录运行：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter codex-phone setup
+pnpm dev:web
 ```
 
 初始化后，浏览器访问 `http://127.0.0.1:3819`。登录资料保存在本机 `.data/login.md`，不会进入 Git。
@@ -59,11 +59,12 @@ npm.cmd run local
 
 ## 部署到自己的服务器
 
-1. 在本机克隆仓库、安装依赖并初始化，再生成私密部署配置：
+1. 在 My Agent Phone 仓库根目录安装依赖并初始化网页模块，再生成私密部署配置：
 
    ```sh
-   npm ci --ignore-scripts
-   npm run setup
+   pnpm install --frozen-lockfile
+   pnpm --filter codex-phone setup
+   cd apps/web
    node tools/prepare-deploy.mjs https://your-domain.example
    ```
 

@@ -34,6 +34,7 @@ test(
       `using System;
 public static class SelectorAcceptance {
   public static int Main(string[] args) {
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
     Console.Write(AgentHubDesktopSharedLauncher.ResolveOriginalExecutable(args[0],args[1]));
     return 0;
   }

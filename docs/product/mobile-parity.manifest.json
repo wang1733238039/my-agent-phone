@@ -26273,6 +26273,35 @@
         "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "85262e42e12d4f2920012b5d623d9b82c19af59145dd876a0cd979d471d5a957",
         "packages/codex-adapter/src/runtime-session.ts": "f809be333dcec5a52dfe0ec6c1048e30140431d534ca7198d5b9082b1598ceea"
       }
+    },
+    {
+      "id": "branding-unification-20261227",
+      "baseCommit": "8e4d2fdff40e7e24d92f1c961ecd4be2749c3660",
+      "features": [
+        "F02",
+        "F03",
+        "F17",
+        "F31"
+      ],
+      "summary": "Set the shared mobile product display name. App installation identifiers and runtime behavior remain unchanged.",
+      "files": {
+        "apps/android/build.gradle.kts": "211c21279e2443353a06161d2240353b78d56334cbfd1f8d1682e0f1c6c94365",
+        "apps/ios/CodexManage.xcodeproj/project.pbxproj": "b480548d42d62524ffd6f31c41e1760c218883b253e30aa299a2c7da5d689248"
+      }
+    },
+    {
+      "id": "integration-format-20261227",
+      "baseCommit": "8e4d2fdff40e7e24d92f1c961ecd4be2749c3660",
+      "features": [
+        "F02",
+        "F03",
+        "F17",
+        "F31"
+      ],
+      "summary": "Format the merged desktop adapter source while retaining all runtime behavior.",
+      "files": {
+        "packages/codex-adapter/src/desktop-platform.ts": "d468ee0dd105ebfe4dc8279a2b8dc827f4cb73466a56a4cdf204c0d6b667612d"
+      }
     }
   ]
 }

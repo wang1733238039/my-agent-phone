@@ -1,11 +1,12 @@
-# Codex 手机版
+# My Agent Phone
 
-这是 [wang1733238039/agent-hub](https://github.com/wang1733238039/agent-hub)
-的个人二次开发仓库，基于 [Agent Hub](https://github.com/easyaigc/agent-hub)，保留上游 MIT 许可及完整历史。
-修改前源码保存在 `upstream-backup-20261027` 标签；`upstream` 远端用于核对上游更新。
+这是 My Agent Phone 统一源码仓库的一部分，基于
+[wang1733238039/agent-hub](https://github.com/wang1733238039/agent-hub) 的个人 Fork，
+并保留 Agent Hub 上游 MIT 许可和完整 Git 历史。原生 App、电脑 Host 与 Relay 在本目录中维护；
+手机网页位于 [`apps/web`](apps/web/README.md)。
 
-现有网页版继续在 [codex-phone](https://github.com/wang1733238039/codex-phone) 维护。
-项目划分、桌面适配及连续语音对话的实施范围见 [实施说明](docs/fork-implementation.md)。
+此仓还保留上游项目名、版本和验收记录作为来源与历史说明。网页与原生 App 当前仍使用
+各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。
 以下是保留的上游说明，其下载链接和验收记录属于上游，不代表本分支的安装包或实测结果。
 
 ## 本分支下载与使用

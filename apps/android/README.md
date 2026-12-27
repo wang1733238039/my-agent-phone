@@ -1,6 +1,6 @@
-# Codex 手机版 Android
+# My Agent Phone Android
 
-本个人分支的开发包为 `com.codexmobile.personal.debug`，独立验收包为 `com.codexmobile.personal.acceptance`，名称“Codex 手机版”。包含连续语音入口，见[使用与验收状态](../../docs/personal-voice-call.md)。下文上游旧包名和历史验收记录属于上游。
+开发包为 `com.codexmobile.personal.debug`，独立验收包为 `com.codexmobile.personal.acceptance`，应用显示名为“My Agent Phone”。包含连续语音入口，见[使用与验收状态](../../docs/personal-voice-call.md)。下文上游旧包名和历史验收记录属于上游。
 
 ## 上游工程说明
 

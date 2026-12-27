@@ -3,7 +3,16 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['**/dist/**', '**/node_modules/**', '.turbo/**', '.build/**', '.local/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '.turbo/**',
+      '.build/**',
+      '.local/**',
+      'apps/web/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

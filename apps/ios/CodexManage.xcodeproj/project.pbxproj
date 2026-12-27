@@ -488,7 +488,7 @@ AE26000000000000000002BD = {isa = XCBuildConfiguration; buildSettings = {CODE_SI
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "CodexManage-Simulator.entitlements";
-				INFOPLIST_KEY_CFBundleDisplayName = "Agent Hub";
+				INFOPLIST_KEY_CFBundleDisplayName = "My Agent Phone";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking = YES;
@@ -525,7 +525,7 @@ AE26000000000000000002BD = {isa = XCBuildConfiguration; buildSettings = {CODE_SI
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "CodexManage-Simulator.entitlements";
-				INFOPLIST_KEY_CFBundleDisplayName = "Agent Hub";
+				INFOPLIST_KEY_CFBundleDisplayName = "My Agent Phone";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking = YES;

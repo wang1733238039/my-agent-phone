@@ -57,7 +57,7 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("boolean", "LEGACY_AGENT_HUB_UPDATE", legacyUpdate.toString())
-        resValue("string", "app_display_name", if (legacyUpdate) "Agent Hub" else "Codex 手机版")
+        resValue("string", "app_display_name", "My Agent Phone")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

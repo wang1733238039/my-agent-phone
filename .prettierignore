@@ -4,5 +4,9 @@ dist
 .turbo
 .build
 .local
+# Keep the imported web subtree's existing formatting and vendored source bytes.
+apps/web/
+# Preserve the curated parity manifest's provenance strings; parity checks validate it directly.
+docs/product/mobile-parity.manifest.json
 apps/ios/CodexManage.xcodeproj
 apps/ios/Sources

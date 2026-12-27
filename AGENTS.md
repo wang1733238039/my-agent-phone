@@ -1,28 +1,38 @@
 # Repository guidance
 
-## Personal fork scope
+## Unified repository scope
 
-- This checkout is the user-authorized independent fork `wang1733238039/agent-hub`.
-- `origin` is this personal GitHub repository; `upstream` is the read-only source
-  `easyaigc/agent-hub`. The Gitea/public-mirror workflow below describes upstream
-  only and does not authorize pushes, PRs, or messages to its infrastructure.
-- Preserve upstream licensing and history. Never assume the upstream developers'
-  computers, iPhones, credentials, acceptance records, or coordination permissions
-  belong to this user. Validate this Windows environment independently.
-- Current approved scope is documented in `docs/fork-implementation.md`.
+- This checkout is the local `My Agent Phone` monorepo. It combines the Codex Phone web app,
+  the personal Agent Hub mobile app, Host, Relay, shared protocol and existing Git history.
+- `apps/web` and the native/Host packages share this Git working tree and pnpm workspace. Their
+  existing services, accounts, connection paths and stored data have not been unified by the merge.
+- The former project worktrees remain in the parent workspace as migration snapshots. Develop only
+  in this checkout; compare individual files before restoring any later changes from those snapshots.
+- Preserve the web app's AGPL-3.0-only terms, Agent Hub's MIT terms and their copyright/source notices.
+  Do not claim the repository as a whole uses a single license.
+- The product and current boundaries are documented in `../docs/项目总览.md` and
+  `docs/My-Agent-Phone-合并评估.md`.
 
 ## Context
 
-- This repository is an iOS-first multi-computer Codex manager. Read `README.md`, `docs/architecture.md`, and `docs/feasibility.md` before changing integration boundaries.
-- Use pnpm exclusively. Keep `pnpm-lock.yaml` in sync with dependency changes. Do not add npm, Yarn, or Bun lockfiles.
+- This repository covers the mobile web app, iOS, Android, Host and Relay. Read `README.md`,
+  `../docs/项目总览.md`, `docs/architecture.md` and `docs/feasibility.md` before changing
+  integration boundaries.
+- Use the root pnpm workspace and keep `pnpm-lock.yaml` in sync with dependency changes.
+  `apps/web/package-lock.json` is retained for the web app's standalone packaging history; add new
+  workspace dependencies only to the pnpm lock.
 - Node services use ESM and workspace dependencies. Native iOS stays in `apps/ios` and builds through Xcode.
 
-## 源码推送、PR 与主线同步
+## Source publishing
 
-- Gitea 的 `BCAI/agent-hub-app` 是开发主仓库，`origin` 指向该仓库，主分支为 `main`。默认推送、开发分支、PR 创建、审查及合并全部在 Gitea 完成；不能因存在 `github` 远端或 GitHub 的 Compare & pull request 提示而改变目标。
-- GitHub 的 `easyaigc/agent-hub` 是公开同步仓库，由现有 Gitea 工作流将已合并的 `main` 同步到 GitHub `main`，保留独立公开历史。不得将开发／PR 分支推到 GitHub 或在 GitHub 创建开发 PR，也不将本地主线直接推到 GitHub 代替同步。
-- 推送及创建 PR 前核对实际远端、源分支和目标主线。本仓库默认配置为 `remote.pushDefault=origin`、`branch.main.pushRemote=origin`，`main` 跟踪 `origin/main`；使用 Gitea 工具或 API 创建 PR，不使用 GitHub PR 接口。
-- 用户另行明确指定的公开发布／分发任务仅按其授权范围执行，不改变默认 PR 与合并目标；既有分发分支先核对任务依赖，不擅自删除。
+- The current `main` is a local integration result. No My Agent Phone GitHub destination has been
+  selected in this checkout. Existing remote URLs still identify the former Agent Hub source and
+  must not be used as a destination for this monorepo.
+- Do not push, create a PR, deploy a web service, publish a mobile build or switch a live connection
+  as part of local integration work. Recheck the intended destination and use only an explicit
+  publication authorization for those actions.
+- Keep original upstream ancestry and attributions. Never assume upstream developers' devices,
+  credentials, acceptance records or coordination permissions belong to this user.
 
 ## Implementation boundaries
 
