@@ -56,3 +56,13 @@ test('Windows desktop binary discovery recovers removed version folders and pres
     assert.equal(resolveCodexBin(join(dir,'custom','codex.exe'),options),join(dir,'custom','codex.exe'));
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Windows Store Codex resolves a removed package path without overriding a custom executable', () => {
+  const removed = 'C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.5083.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe';
+  const installed = 'C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\resources\\codex.exe';
+  const custom = 'C:\\custom\\codex.exe';
+  const options = { platform: 'win32', localAppData: null, storeCodex: () => installed };
+  assert.equal(resolveCodexBin(removed, options), installed);
+  assert.equal(resolveCodexBin(custom, options), custom);
+  assert.equal(resolveCodexBin(removed, { ...options, storeCodex: () => undefined }), removed);
+});

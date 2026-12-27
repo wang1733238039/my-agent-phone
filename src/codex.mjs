@@ -1,23 +1,41 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { EventEmitter } from 'node:events';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { isAbsolute, join, resolve, sep } from 'node:path';
+import { isAbsolute, join, resolve, sep, win32 } from 'node:path';
 const mutatingInput = method => ['thread/start', 'thread/fork', 'turn/start', 'turn/steer', 'thread/queue/add', 'thread/queue/start'].includes(method);
 
-export function resolveCodexBin(configured = 'codex', { platform = process.platform, localAppData = process.env.LOCALAPPDATA } = {}) {
-  if (platform !== 'win32' || !localAppData) return configured;
-  const root = join(localAppData, 'OpenAI', 'Codex', 'bin');
-  // Desktop updates replace the versioned binary folder. A background
-  // connector can retain yesterday's PATH after that folder is removed.
+function findStoreCodex() {
+  const systemRoot = process.env.SystemRoot;
+  if (!systemRoot) return undefined;
+  const shell = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const command = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); Get-AppxPackage -Name 'OpenAI.Codex' | Where-Object PackageFamilyName -eq 'OpenAI.Codex_2p2nqsd0c76g0' | Sort-Object Version -Descending | ForEach-Object { $_.InstallLocation }";
+  const result = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+    encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  if (result.status !== 0) return undefined;
+  return result.stdout.split(/\r?\n/).map(line => line.trim()).filter(win32.isAbsolute)
+    .map(directory => win32.join(directory, 'app', 'resources', 'codex.exe')).find(existsSync);
+}
+
+export function resolveCodexBin(configured = 'codex', {
+  platform = process.platform, localAppData = process.env.LOCALAPPDATA, storeCodex = findStoreCodex,
+} = {}) {
+  if (platform !== 'win32') return configured;
   if (isAbsolute(configured) && existsSync(configured)) return configured;
-  if (configured !== 'codex' && configured !== 'codex.exe' &&
-      !(isAbsolute(configured) && resolve(configured).toLowerCase().startsWith(resolve(root).toLowerCase() + sep))) return configured;
-  try {
-    const candidates = readdirSync(root).map(name => join(root, name, 'codex.exe')).filter(existsSync);
-    candidates.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-    return candidates[0] || configured;
-  } catch { return configured; }
+  // Store settings saved by the connector include the package version in the path.
+  const staleStorePath = win32.isAbsolute(configured) && /[\\/]WindowsApps[\\/]OpenAI\.Codex_[\d.]+_[a-z\d]+__2p2nqsd0c76g0[\\/]app[\\/]resources[\\/]codex\.exe$/i.test(configured);
+  const root = localAppData && join(localAppData, 'OpenAI', 'Codex', 'bin');
+  // The per-user CLI is launchable outside the Microsoft Store app.
+  const staleUserPath = root && isAbsolute(configured) && resolve(configured).toLowerCase().startsWith(resolve(root).toLowerCase() + sep);
+  if (root && (configured === 'codex' || configured === 'codex.exe' || staleStorePath || staleUserPath)) {
+    try {
+      const candidates = readdirSync(root).map(name => join(root, name, 'codex.exe')).filter(existsSync);
+      candidates.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+      if (candidates.length) return candidates[0];
+    } catch { /* The Store package can still resolve a stale Store path. */ }
+  }
+  return (staleStorePath && storeCodex()) || configured;
 }
 
 export class CodexClient extends EventEmitter {

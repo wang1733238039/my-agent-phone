@@ -1,13 +1,31 @@
-# 接入另一台电脑
+# 接入另一台电脑（可直接转发给 Codex）
 
-这份文档用于把另一台安装了 Codex 的电脑接入你自己的 Codex 随行服务器。把下面的 `https://your-domain.example` 替换成你的实际网址。
+这份文档用于把另一台电脑上的 Codex 接入手机网页版 **Codex 随行**。本次目标网站是：<https://codex.qieziai.vip/>。
 
-服务端 0.6.0 支持独立账号。请先登录你自己的账号，再生成配对码；不要使用其他用户或管理员的配对码。现有 0.5.0 连接程序仍兼容，服务器升级不要求已绑定电脑重新配对。
+**先确认架构：**电脑连接程序会从电脑主动通过加密 WebSocket 连接到网站服务器；手机浏览器访问 HTTPS 网站。因此不需要把电脑暴露到公网、不需要路由器端口映射，也不需要 Tailscale 或同一 Wi-Fi。电脑需要保持开机、联网，Codex 和连接程序都要可用。
+
+**项目边界：**这是“Codex 随行”手机网页的电脑连接程序，不是 Agent Hub 原生 App 的 Host 接入。不要为此安装另一套 Host、修改 `8794/8798` 端口或改动 Tailscale 配置。
+
+## 可直接交给另一台电脑 Codex 的任务
+
+请在**当前这台电脑**上按本文接入 Codex 随行，不要操作或迁移其他电脑的数据：
+
+1. 确认操作系统。本文的实机验证范围是 Windows；如果不是 Windows，先检查仓库中该系统的安装说明和验收状态，不要照搬 Windows 命令，也不要声称未验证的平台已通过。
+2. 确认本机 Codex 已安装，并按用户自己的方式完成登录或中转站配置；运行 `codex --version` 验证命令行可用。不要从另一台电脑复制 Codex 配置、API Key、会话目录或 `.data`。
+3. 在手机浏览器打开上方网站，用用户自己的账号登录，在“添加电脑”中生成一次性配对码。配对码约 5 分钟有效且只能使用一次。**不要让用户把配对码发到 Codex 聊天。**
+4. 从 GitHub 下载并安装本项目。连接名称用能区分这台电脑的名字，例如“办公室电脑”。如果目标目录里已有 `.data/agent.remote.json`，先停止并核对现有连接，不要覆盖、删除或重配。
+5. 配对命令会提示输入一次性配对码。请让用户在 Codex 之外打开普通 PowerShell 窗口，亲自运行该命令并输入配对码；不要在 Codex 可读取或记录的终端输入配对码，也不要把它写进命令参数、日志或 Git。
+6. 配对后，在 Windows 上运行 `node tools/install-connector.mjs` 安装桌面入口和当前用户登录自启，再打开桌面上的“Codex 随行 - 电脑连接”入口，确认后台连接运行。
+7. 请用户刷新手机网页的电脑列表，确认这台新电脑显示在线。先只读打开该电脑的一个项目/会话；确需验证发送时，让用户从手机发送一条无副作用测试消息并确认结果。
+
+连接失败时先查本机 Codex 命令、配对配置、连接程序状态和日志中的脱敏错误；不要删除 `.data`、复制另一台电脑的设备令牌、重置服务器账号，或通过关闭安全校验来“修复”。
+
+请先登录你自己的网页账号，再生成配对码；不要使用其他用户或管理员的配对码。新增电脑会作为独立设备接入，不会迁移或清除现有电脑的数据。
 
 ## 要求
 
 - Node.js 24 或更高版本。
-- 当前电脑已经安装并能运行 Codex。
+- 当前电脑已经安装并能运行 Codex；如果尚未安装，先按用户指定的可信来源安装，并在这台电脑单独完成其登录或中转站配置。不要复制另一台电脑的账号文件或密钥。
 - 当前电脑能访问你的 HTTPS 网站。
 - 不复制其他电脑的 Codex 配置、设备令牌或 `.data` 目录。
 
@@ -28,10 +46,10 @@ Windows 连接程序已有实机验证；macOS 提供安装分支但尚未实机
 在手机网页的“添加电脑”中生成一次性配对码，然后在这台电脑执行：
 
 ```sh
-node tools/pair.mjs --server https://your-domain.example --name "办公室电脑"
+node tools/pair.mjs --server https://codex.qieziai.vip --name "办公室电脑"
 ```
 
-按提示输入配对码。配对成功后，配置保存在本机 `.data/agent.remote.json`。不要把这个文件发给其他人，也不要提交 Git。
+请在 Codex 之外的普通终端亲自运行命令，并在提示中输入配对码。配对成功后，配置保存在本机 `.data/agent.remote.json`。不要把配对码或配置文件发给其他人，也不要提交 Git。
 
 若无法自动找到 Codex，可以增加 `--codex-bin` 指定实际可执行文件路径；Windows 必须指定 `codex.exe`。`--codex-home` 可指定本机 Codex 数据目录。支持 `--code-file` 从 UTF-8 临时文件读取配对码，成功后自行删除该文件。已有配对配置会被保留，不会自动覆盖。
 
@@ -62,15 +80,7 @@ node tools/install-connector.mjs
 
 程序仍在当前安装目录，快捷方式只是入口。不要删除或移动该目录；如需移动，保留本机私有配置并在新位置重新安装快捷方式和自启动。
 
-也可以单独安装入口、切换自启动：
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File install-connector-shortcuts.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File install-remote-autostart.ps1 -NoStart
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File install-remote-autostart.ps1 -Disable
-```
-
-`-Disable` 只关闭此安装目录拥有的登录及定期启动触发器，不停止当前连接，也不修改其他安装目录的入口。自启在登录当前 Windows 用户后发生，电脑仍须保持开机、联网且 Codex 可用。
+桌面入口会管理当前安装目录的连接程序与自启动。需要关闭自启动或排查启动问题时，优先使用该入口提供的设置；如果系统策略拒绝执行辅助脚本，记录拒绝信息并停止，不要绕过执行策略或修改系统安全设置。自启动在登录当前 Windows 用户后发生，电脑仍须保持开机、联网且 Codex 可用。
 
 升级已有 Windows 安装时，保留原目录和 `.data/agent.remote.json`，更新程序后再次运行 `node tools/install-connector.mjs`。仅 `git pull` 不会替换已经运行的后台守护；无手机连接程序持有的任务时可重启连接程序，桌面 Codex 无需退出。取消自启后，当前后台守护仍运行；独立守护本身被手动结束时，登录启动项方案需要双击桌面入口或重新登录恢复。
 
