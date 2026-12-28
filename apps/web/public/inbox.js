@@ -60,7 +60,7 @@ function renderResultControls() {
     button.setAttribute('aria-pressed', String(button.dataset.resultFilter === state.resultFilter));
   });
   const supported = state.status.capabilities?.createThread;
-  $('new-thread-button').disabled = !state.deviceId || !state.status.online || !state.status.controls;
+  $('new-thread-button').disabled = !state.deviceId || !state.status.online || !state.status.controls || (state.myHost && !supported);
   $('new-thread-button').title = supported ? '新建对话' : '此电脑需更新连接程序才能新建';
 }
 function appendResultStatus(row, thread) {
@@ -106,10 +106,37 @@ window.addEventListener('storage', event => {
 });
 
 function creationReceiptKey(deviceId = state.deviceId) { return `codex-phone-create:${scopeKey('new', deviceId)}`; }
+function readCreationReceipt(deviceId = state.deviceId) {
+  try {
+    const receipt = JSON.parse(localStorage.getItem(creationReceiptKey(deviceId)) || 'null');
+    if (receipt) return receipt;
+  } catch {}
+  const dialog = $('new-thread-dialog');
+  return dialog.createReceipt?.deviceId === deviceId ? dialog.createReceipt.data : null;
+}
+function saveCreationReceipt(deviceId, receipt) {
+  try { localStorage.setItem(creationReceiptKey(deviceId), JSON.stringify(receipt)); return true; } catch { return false; }
+}
+function clearCreationReceipt(deviceId) {
+  try { localStorage.removeItem(creationReceiptKey(deviceId)); } catch {}
+  const dialog = $('new-thread-dialog');
+  if (dialog.createReceipt?.deviceId === deviceId) dialog.createReceipt = null;
+}
+function creationRequest(receipt) {
+  return { requestId: receipt.requestId, title: receipt.title, projectId: receipt.projectId, rootPath: receipt.rootPath,
+    ...(receipt.myHost ? { firstMessage: receipt.firstMessage } : {}) };
+}
+function updateCreateButton() {
+  const deviceId = $('new-thread-dialog').dataset.deviceId || state.deviceId, receipt = readCreationReceipt(deviceId);
+  $('create-thread-submit').textContent = receipt
+    ? receipt.threadId ? '核对首条发送' : '核对上次创建'
+    : state.myHost || $('new-thread-first-message').value.trim() ? '创建并发送' : '创建并打开';
+}
 function showCreateDialog() {
   if (!state.status.online || !state.status.controls) { notice('请先连接有操作权限的电脑'); return; }
   if (!state.status.capabilities?.createThread) { notice('请先把这台电脑的连接程序更新到 0.5.0，设备身份无需重新配对'); return; }
   const dialog = $('new-thread-dialog'); dialog.dataset.deviceId = state.deviceId;
+  const receipt = readCreationReceipt(state.deviceId);
   $('new-thread-computer').textContent = `创建到：${deviceName(state.deviceId)}`;
   const select = $('new-thread-project'), options = [];
   for (const p of state.projects) for (const root of p.rootPaths || []) options.push({
@@ -119,53 +146,140 @@ function showCreateDialog() {
   select.replaceChildren(...options.map((option, index) => { const node = new Option(option.label, JSON.stringify({ projectId: option.projectId, rootPath: option.rootPath })); node.selected = index === 0; return node; }));
   const current = state.threads.find(t => t.id === state.selected)?.projectId;
   if (current) for (const node of select.options) if (JSON.parse(node.value).projectId === current) { node.selected = true; break; }
-  $('new-thread-name').value = ''; $('new-thread-error').hidden = true;
-  $('create-thread-submit').textContent = '创建并打开'; $('create-thread-submit').disabled = false;
+  if (receipt) {
+    for (const node of select.options) {
+      const option = JSON.parse(node.value);
+      if (option.projectId === receipt.projectId && option.rootPath === receipt.rootPath) { node.selected = true; break; }
+    }
+  }
+  $('new-thread-name').value = receipt?.title || '';
+  $('new-thread-name').closest('label').hidden = state.myHost;
+  $('new-thread-first-message').required = state.myHost;
+  $('new-thread-first-message').closest('label').querySelector('span').textContent = state.myHost ? '发送时才会创建对话' : '可选；留空可先创建空对话';
+  $('new-thread-first-message').value = receipt?.firstMessage || '';
+  for (const id of ['new-thread-project', 'new-thread-name', 'new-thread-first-message']) $(id).disabled = Boolean(receipt);
+  $('new-thread-error').hidden = true;
+  updateCreateButton(); $('create-thread-submit').disabled = false;
   dialog.showModal();
   if (!state.resultFilter) state.resultFilter = 'all';
 }
 document.getElementById('new-thread-button').addEventListener('click', showCreateDialog);
+document.getElementById('new-thread-first-message').addEventListener('input', updateCreateButton);
+async function openCreatedThread(deviceId, threadId, receipt) {
+  if (receipt.myHost || !receipt.firstMessage?.trim()) clearCreationReceipt(deviceId);
+  $('new-thread-dialog').close();
+  if (deviceId !== state.deviceId) { notice(`${deviceName(deviceId)}：对话已创建，请切换电脑查看`); return; }
+  state.resultFilter = 'all'; state.view = 'recent'; $('search').value = '';
+  document.querySelectorAll('[data-view]').forEach(b => { const active = b.dataset.view === 'recent'; b.classList.toggle('active', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('list-title').textContent = '会话';
+  await loadList(); await openThread(threadId);
+  if (receipt.myHost) { notice('对话已创建，首条消息已提交'); return; }
+  if (receipt.firstMessage?.trim()) {
+    $('message').value = receipt.firstMessage; state.drafts.set(selectedKey(), receipt.firstMessage); updateComposer();
+    await sendCreatedThreadFirstMessage(deviceId, threadId, receipt);
+  }
+  else notice(receipt.warning || '新对话已创建，发送第一条消息即可开始');
+}
+async function sendCreatedThreadFirstMessage(deviceId, threadId, receipt) {
+  const text = receipt.firstMessage.trim(), sendId = receipt.sendRequestId;
+  if (!text || !sendId) throw new Error('首条消息的操作记录不完整，请先核对新对话');
+  const pendingKey = `codex-phone-pending:${scopeKey(threadId, deviceId)}`;
+  const pending = { id: sendId, submitted: receipt.firstMessage, attachmentIds: [], createdAt: receipt.createdAt };
+  let entries = [];
+  try { const parsed = JSON.parse(localStorage.getItem(pendingKey) || '[]'); entries = Array.isArray(parsed) ? parsed : parsed ? [parsed] : []; } catch {}
+  const existing = entries.find(item => item.id === sendId);
+  if (existing && (existing.submitted !== pending.submitted || existing.attachmentIds?.length)) {
+    throw new Error('首条消息操作编号与已保存内容不一致，已停止提交');
+  }
+  if (!existing) entries.push(pending);
+  try { localStorage.setItem(pendingKey, JSON.stringify(entries)); }
+  catch { throw new Error('无法在本机保存首条消息回执，尚未提交；请允许此网站保存数据后重试'); }
+  clearCreationReceipt(deviceId);
+  const operationKey = scopeKey(threadId, deviceId), isCurrent = () => deviceId === state.deviceId && threadId === state.selected;
+  state.sending.add(operationKey);
+  if (isCurrent()) { state.pending = readPending(threadId, deviceId); updateComposer(); }
+  try {
+    let response = await deviceApi(`/commands/${sendId}`, undefined, deviceId);
+    if (response.state === 'not_found') {
+      response = await deviceApi(`/threads/${threadId}/send`, { text, requestId: sendId, attachmentIds: [], mode: 'auto' }, deviceId);
+    }
+    if (response.state === 'accepted') {
+      clearPending(threadId, deviceId, sendId);
+      if (deviceId === state.deviceId && threadId === state.selected) await loadDetail(true);
+      delivery(deliveryText(response.result)); notice(`${deviceName(deviceId)}：首条消息已提交`);
+    } else if (response.state === 'failed') {
+      clearPending(threadId, deviceId, sendId);
+      if (deviceId === state.deviceId && threadId === state.selected) {
+        $('message').value = receipt.firstMessage; state.drafts.set(selectedKey(), receipt.firstMessage); updateComposer();
+      }
+      delivery(response.result?.error || '首条消息未提交，可编辑后重试', true);
+    } else {
+      if (deviceId === state.deviceId && threadId === state.selected) {
+        $('message').value = receipt.firstMessage; state.drafts.set(selectedKey(), receipt.firstMessage); updateComposer();
+      }
+      delivery('首条消息回执待核对；请勿重复发送原文。', true);
+    }
+  } catch (error) {
+    if (error.status && error.status < 500) {
+      clearPending(threadId, deviceId, sendId);
+      if (deviceId === state.deviceId && threadId === state.selected) {
+        $('message').value = receipt.firstMessage; state.drafts.set(selectedKey(), receipt.firstMessage); updateComposer();
+      }
+    }
+    delivery(error.status ? error.message : '首条消息结果尚未确认，请核对回执，不要重复提交。', true);
+    notice(`${deviceName(deviceId)}：${error.message}`);
+  } finally {
+    state.sending.delete(operationKey);
+    if (isCurrent()) { state.pending = readPending(threadId, deviceId); updateComposer(); }
+  }
+}
 document.getElementById('new-thread-form').addEventListener('submit', async event => {
   event.preventDefault();
   const deviceId = $('new-thread-dialog').dataset.deviceId, button = $('create-thread-submit');
   if (button.disabled) return;
   button.disabled = true; $('new-thread-error').hidden = true;
-  let receipt;
-  try { receipt = JSON.parse(localStorage.getItem(creationReceiptKey(deviceId)) || 'null'); } catch {}
+  let receipt = readCreationReceipt(deviceId);
   receipt ||= $('new-thread-dialog').createReceipt?.deviceId === deviceId ? $('new-thread-dialog').createReceipt.data : null;
   try {
     let response;
-    if (receipt) {
-      response = await deviceApi(`/commands/${receipt.requestId}`, undefined, deviceId);
-      if (response.state === 'not_found') {
+    if (receipt?.threadId) {
+      response = { state: 'accepted', result: { thread: { id: receipt.threadId } } };
+    } else if (receipt) {
+      const query = receipt.myHost ? `?kind=creation&projectId=${encodeURIComponent(receipt.projectId || '')}` : '';
+      response = await deviceApi(`/commands/${receipt.requestId}${query}`, undefined, deviceId);
+      if (!receipt.myHost && response.state === 'not_found') {
         // Only re-submit the same immutable request when the server has no record.
-        response = await deviceApi('/threads', receipt, deviceId);
+        response = await deviceApi('/threads', creationRequest(receipt), deviceId);
       }
     } else {
-      receipt = { requestId: uuid(), title: $('new-thread-name').value.trim(), ...JSON.parse($('new-thread-project').value) };
-      // If storage is unavailable, retain the receipt on the dialog for retries.
-      try { localStorage.setItem(creationReceiptKey(deviceId), JSON.stringify(receipt)); }
-      catch { $('new-thread-dialog').createReceipt = { deviceId, data: receipt }; }
-      response = await deviceApi('/threads', receipt, deviceId);
+      const project = JSON.parse($('new-thread-project').value), firstMessage = $('new-thread-first-message').value;
+      if (state.myHost && !firstMessage.trim()) throw new Error('请输入首条消息');
+      receipt = { requestId: uuid(), myHost: state.myHost, sendRequestId: !state.myHost && firstMessage.trim() ? uuid() : null, title: $('new-thread-name').value.trim(),
+        ...project, firstMessage, createdAt: Date.now() };
+      // A first message must not be lost if the page closes between creation and send.
+      // Require a durable operation receipt before creating a thread that carries one.
+      if (!saveCreationReceipt(deviceId, receipt)) {
+        if (firstMessage.trim()) throw new Error('无法在本机保存首条消息恢复记录，尚未创建；请允许此网站保存数据后重试');
+        $('new-thread-dialog').createReceipt = { deviceId, data: receipt };
+      }
+      response = await deviceApi('/threads', creationRequest(receipt), deviceId);
     }
     if (response.state === 'accepted' && response.result?.thread?.id) {
-      localStorage.removeItem(creationReceiptKey(deviceId)); $('new-thread-dialog').createReceipt = null;
-      $('new-thread-dialog').close();
-      if (deviceId !== state.deviceId) { notice(`${deviceName(deviceId)}：对话已创建，请切换电脑查看`); return; }
-      state.resultFilter = 'all'; state.view = 'recent'; $('search').value = '';
-      document.querySelectorAll('[data-view]').forEach(b => { const active = b.dataset.view === 'recent'; b.classList.toggle('active', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-      $('list-title').textContent = '会话';
-      await loadList(); await openThread(response.result.thread.id);
-      notice(response.result.warning || '新对话已创建，发送第一条消息即可开始');
+      receipt = { ...receipt, threadId: response.result.thread.id, warning: response.result.warning || receipt.warning };
+      if (receipt.firstMessage?.trim() && !saveCreationReceipt(deviceId, receipt)) {
+        $('new-thread-dialog').createReceipt = { deviceId, data: receipt };
+        throw new Error('新对话已创建，但无法保存首条消息恢复记录；请保持页面打开后重试');
+      }
+      await openCreatedThread(deviceId, response.result.thread.id, receipt);
     } else if (response.state === 'failed') {
-      localStorage.removeItem(creationReceiptKey(deviceId)); $('new-thread-dialog').createReceipt = null;
+      clearCreationReceipt(deviceId);
       throw new Error(response.result?.error || '创建失败，可以重试');
     } else {
       button.textContent = '核对上次创建结果';
       throw new Error('创建结果尚未确认，请稍后点此核对，不会重复创建。也可返回列表查看。');
     }
   } catch (error) {
-    if (error.status && error.status < 500) { localStorage.removeItem(creationReceiptKey(deviceId)); $('new-thread-dialog').createReceipt = null; }
+    if (error.status && error.status < 500 && !receipt?.myHost) clearCreationReceipt(deviceId);
     $('new-thread-error').textContent = error.message; $('new-thread-error').hidden = false;
   } finally { button.disabled = false; }
 });

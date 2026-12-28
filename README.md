@@ -5,6 +5,10 @@
 原生项目承接 [Agent Hub 个人 Fork](https://github.com/wang1733238039/agent-hub)
 的 MIT 许可与完整历史；网页按其 AGPL-3.0-only 许可保留在 [`apps/web`](apps/web/README.md)。
 
+当前优先开发手机网页和 Android 的交互与接口适配，iOS 保留现有版本。Agent Hub 仅作功能
+设计参考，日常开发和发布不再拉取上游镜像。手机与电脑、电脑与电脑的通信计划统一接入
+My Host。仓内现有 Host、Relay 和网页连接程序保留用于过渡，尚未切换生产连接。
+
 此仓还保留上游项目名、版本和验收记录作为来源与历史说明。网页与原生 App 当前仍使用
 各自的服务、账号和连接入口，统一仓库不代表这些运行时数据已合并。
 以下是保留的上游说明，其下载链接和验收记录属于上游，不代表本分支的安装包或实测结果。
@@ -114,9 +118,9 @@ flowchart LR
 源码开发需要 Node.js 24.x、pnpm 11.19.0；iOS 编译另需 macOS、完整 Xcode（含 iOS Simulator SDK）和 JDK 17。
 
 ```bash
-git clone https://github.com/easyaigc/agent-hub.git
-cd agent-hub
-pnpm install
+git clone https://github.com/wang1733238039/my-agent-phone.git
+cd my-agent-phone
+pnpm install --frozen-lockfile
 pnpm build
 ```
 

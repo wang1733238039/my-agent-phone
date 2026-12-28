@@ -26364,6 +26364,44 @@
         "apps/ios/Resources/en.lproj/Localizable.strings": "795c9fc96501cf985db9de36629233a0f792be43af1899896e1a4378c87a94bc",
         "apps/ios/Resources/zh-Hans.lproj/Localizable.strings": "7ae39068415a0e7c3f2af2f38c5cc270de5cdf8c8a1a73591894125183dab216"
       }
+    },
+    {
+      "id": "android-compatible-update-selection-8390fb5",
+      "baseCommit": "28fce1e",
+      "features": [
+        "F56"
+      ],
+      "summary": "Scan compatible Android release versions regardless of publication order, including the legacy development identity.",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/AppUpdateIdentity.kt": "f14c45f166240c0fde7ecf40e93cfe4dcb70caca8d94f3dbc4121213df505d0b",
+        "apps/android/src/main/kotlin/com/agenthub/android/AppUpdateManager.kt": "c225267326e8bd3ad275894096f37279af0bb7cbd84cb60f06afc2ae45414774",
+        "apps/android/src/test/kotlin/com/agenthub/android/AppUpdateIdentityTest.kt": "cf4a5d0164ef6f11c620c79e93866a646db39ae17301d01da7a830bd7edd91b3",
+        "apps/android/version.properties": "74a44bfbabbe7660eef9564c82aadc5c4a1e9b6bb4b3dcc5ca97ce03c4d4b889"
+      }
+    },
+    {
+      "id": "ios-project-git-expression-34d9e5f",
+      "baseCommit": "8390fb5",
+      "features": [
+        "F75"
+      ],
+      "summary": "Split iOS project Git view expressions for type checking. No new device evidence.",
+      "files": {
+        "apps/ios/Sources/ProjectGit.swift": "63247aee53aa3ee77597e470f97f49d4ac79d922eff15e1e07dfa1dbf2a6282d"
+      }
+    },
+    {
+      "id": "my-host-android-web-interoperability-probe-20261228",
+      "baseCommit": "8390fb5",
+      "features": [
+        "F04",
+        "F05",
+        "F17"
+      ],
+      "summary": "Add an isolated Android instrumentation probe for exact-target workspace, history, message receipt, and event interoperability. The probe itself does not claim shipping UI or real-account authorization.",
+      "files": {
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MyHostInteropTest.kt": "a48c766497b2e19487e473deb0fb7788f5c290525562a370f8dff9c5513cf4df"
+      }
     }
   ]
 }

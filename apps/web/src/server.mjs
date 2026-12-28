@@ -13,6 +13,7 @@ import { CHUNK_BYTES } from './attachment-common.mjs';
 import { Accounts } from './accounts.mjs';
 import { isIP } from 'node:net';
 import { resultFileRoute, serveResultFile } from './server-results.mjs';
+import { myHostDirectory } from './my-host.mjs';
 
 const sha = s => createHash('sha256').update(s).digest('hex');
 const cookieName = 'codex_phone';
@@ -332,6 +333,23 @@ export function createApp(config) {
       if (req.method === 'GET' && url.pathname === '/api/connection-guide') {
         headers(res, 'text/markdown; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="CONNECT-ANOTHER-COMPUTER.md"');
         res.end(readFileSync(resolve(ROOT, 'public/downloads/CONNECT-ANOTHER-COMPUTER.md'))); return;
+      }
+      // A My Host deployment has its own directory. Never fall through to an
+      // account-wide legacy device, cache, pairing code or command on failure.
+      if (config.myHost && url.pathname !== '/api/devices/events') {
+        accounts.requireActive(ownerId);
+        const directory = await myHostDirectory(config.myHost, ownerId, session.id);
+        const current = () => getSession(req)?.id === session.id && accounts.access(accounts.get(ownerId)) === 'active';
+        if (!current()) throw new HttpError(403, '登录验证失效，请重新登录');
+        if (req.method === 'GET' && url.pathname === '/api/devices') {
+          json(res, 200, { account: accounts.public(accounts.get(ownerId)), myHost: true,
+            primaryDeviceId: directory.devices[0]?.id || '', devices: directory.devices }); return;
+        }
+        const device = url.pathname.match(/^\/api\/devices\/([a-f\d-]{36})(\/.*)$/i);
+        if (!device) throw new HttpError(404, '当前连接不支持此操作');
+        const data = req.method === 'POST' ? await body(req) : null;
+        const result = await directory.route(device[1], req.method, device[2], url.searchParams, data, config.controlsEnabled, current);
+        json(res, 200, result); return;
       }
       if (req.method === 'GET' && url.pathname === '/api/devices') {
         json(res, 200, { account: accounts.public(accounts.get(ownerId)), primaryDeviceId: store.primaryDeviceId, devices: store.devices().map(d => ({ id: d.id, name: d.name, ...status(d.id) })) }); return;

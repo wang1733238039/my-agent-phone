@@ -221,7 +221,8 @@
     <form id="new-thread-form" class="new-thread-form">
       <label for="new-thread-project">项目与目录<select id="new-thread-project" required></select></label>
       <label for="new-thread-name">对话标题 <span>可选</span><input id="new-thread-name" maxlength="120" placeholder="例如：整理下周的工作计划" autocomplete="off"></label>
-      <p class="settings-intro">使用所选电脑现有 Codex 配置。创建后即可发送第一条消息和材料。</p>
+      <label for="new-thread-first-message">首条消息 <span>可选；留空可先创建空对话</span><textarea id="new-thread-first-message" rows="4" maxlength="32000" placeholder="输入准备交给所选电脑的第一条指令"></textarea></label>
+      <p class="settings-intro">使用所选电脑现有 Codex 配置。填写首条消息后，创建成功会自动提交一次。</p>
       <p id="new-thread-error" class="error" role="alert" hidden></p>
       <button id="create-thread-submit" class="primary full" type="submit">创建并打开</button>
     </form>

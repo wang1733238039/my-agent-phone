@@ -87,7 +87,8 @@
 .new-thread-form{display:grid;gap:16px;padding-top:16px}
 .new-thread-form label{display:grid;gap:8px;font-size:14px;font-weight:600}
 .new-thread-form label>span{display:inline;color:var(--muted);font-size:12px;font-weight:400}
-.new-thread-form input,.new-thread-form select{min-width:0;width:100%;font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:8px 12px}
+.new-thread-form input,.new-thread-form select,.new-thread-form textarea{min-width:0;width:100%;font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:8px 12px}
+.new-thread-form textarea{min-height:104px;resize:vertical;line-height:1.5}
 #new-thread-dialog{max-height:calc(100dvh - 32px);overflow-y:auto}
 @media(max-width:760px){
   .result-filters{padding:0 20px 6px}

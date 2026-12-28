@@ -34,6 +34,7 @@ function rememberReadingPosition() {
   if (state.readingViews.size > 12) state.readingViews.delete(state.readingViews.keys().next().value);
 }
 async function loadFamily() {
+  if (state.myHost) return;
   const id = state.selected, deviceId = state.deviceId;
   if (!id || !deviceId) return;
   const seq = ++state.familySeq;

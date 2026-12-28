@@ -26,7 +26,7 @@ const threads = [
 }))).map(t => ({ ...t, local: true, archived: false, projectId: 'project', projectName: '测试项目' }));
 const messages = new Map([[id, [{ role: 'assistant', phase: 'final_answer', text: '已经得到最终结果', time: new Date(now - 60000).toISOString() }]]]);
 const ws = new WebSocket(origin.replace('http', 'ws') + '/agent', { headers: { Authorization: 'Bearer test' } }); await once(ws, 'open');
-let creates = 0, hold = false, held;
+let creates = 0, sends = 0, hold = false, held, holdSend = false, heldSend;
 const snapshot = () => ws.send(JSON.stringify({ type: 'snapshot', threads, sidebar: { projects: [{ id: 'project', nativeId: 'native-project', name: '测试项目', expanded: true, rootPaths: [dir] }] },
   info: { computer: '4090', controls: true, version: '0.5.0', capabilities: { models: true, createThread: true, activity: true } } }));
 ws.on('message', raw => {
@@ -40,8 +40,12 @@ ws.on('message', raw => {
     const finish = () => { threads.push(thread); snapshot(); reply({ thread }); };
     if (hold) held = finish; else finish();
   } else if (m.action === 'send') {
-    messages.set(m.data.threadId, [{ role: 'user', text: m.data.text }, { role: 'assistant', phase: 'final_answer', text: '首条消息回复成功', time: new Date().toISOString() }]);
-    return reply({ delivery: 'started' });
+    sends++;
+    const finish = () => {
+      messages.set(m.data.threadId, [{ role: 'user', text: m.data.text }, { role: 'assistant', phase: 'final_answer', text: '首条消息回复成功', time: new Date().toISOString() }]);
+      reply({ delivery: 'started' });
+    };
+    if (holdSend) heldSend = finish; else finish();
   }
 });
 snapshot();
@@ -165,20 +169,76 @@ try {
   await page.locator('#new-thread-button').click();
   await page.locator('#new-thread-dialog').waitFor({ state: 'visible' });
   await page.locator('#new-thread-name').fill('手机创建的对话');
+  await page.locator('#new-thread-first-message').fill('第一条指令');
+  assert.equal(await page.locator('#create-thread-submit').innerText(), '创建并发送');
+  const sendsBeforeFirstMessage = sends;
   await page.screenshot({ path: join(artifacts, 'new-thread-dialog.png') });
   await page.locator('#create-thread-submit').click();
-  await page.waitForFunction(() => state.selected && state.detail?.thread.title === '手机创建的对话');
-  await page.locator('#message').fill('第一条指令'); await page.locator('#send-button').click();
-  await page.getByText('首条消息回复成功', { exact: true }).waitFor();
+  await page.waitForFunction(() => state.selected && state.detail?.thread.title === '手机创建的对话' &&
+    state.detail.messages.some(message => message.text === '首条消息回复成功'));
+  assert.equal(creates, 1, 'starting the first prompt creates one conversation');
+  assert.equal(sends, sendsBeforeFirstMessage + 1, 'the prepared first prompt is submitted once');
   await page.locator('[data-action="back"]').click();
   hold = true;
   await page.locator('#new-thread-button').click(); await page.locator('#new-thread-name').fill('超时恢复验证');
   await page.locator('#create-thread-submit').click(); await page.locator('#new-thread-error').waitFor({ state: 'visible' });
   assert.equal(creates, 2);
   held(); hold = false;
+  await page.reload();
+  await page.locator('#thread-list .thread-row').first().waitFor();
+  await page.locator('#new-thread-button').click();
+  assert.equal(await page.locator('#new-thread-name').inputValue(), '超时恢复验证');
+  assert.match(await page.locator('#create-thread-submit').innerText(), /核对上次创建/);
   await page.locator('#create-thread-submit').click();
   await page.waitForFunction(() => state.detail?.thread.title === '超时恢复验证');
   assert.equal(creates, 2, 'recovering a late receipt must not create a duplicate thread');
+  await page.locator('[data-action="back"]').click();
+  holdSend = true;
+  await page.locator('#new-thread-button').click();
+  await page.locator('#new-thread-name').fill('首条消息断线恢复');
+  await page.locator('#new-thread-first-message').fill('断线时只核对原消息');
+  const sendsBeforeUnknown = sends;
+  await page.locator('#create-thread-submit').click();
+  await page.waitForFunction(() => document.getElementById('send-button').disabled);
+  assert.equal(await page.locator('#send-button').isEnabled(), false, 'the composer cannot submit while the automatic first message is in flight');
+  await page.waitForFunction(() => document.getElementById('delivery-status').classList.contains('warning'));
+  assert.equal(creates, 3);
+  assert.equal(sends, sendsBeforeUnknown + 1, 'the first message is attempted once before the response is lost');
+  assert.equal(await page.locator('#send-button').isEnabled(), false, 'the uncertain first message cannot be submitted again with a new ID');
+  heldSend(); holdSend = false;
+  await page.reload();
+  await page.locator('#composer-status button').waitFor({ state: 'visible' });
+  await page.locator('#composer-status button').click();
+  await page.waitForFunction(() => !state.pending && state.detail?.messages.some(message => message.text === '首条消息回复成功'));
+  assert.equal(sends, sendsBeforeUnknown + 1, 'recovering the accepted receipt after reload must not resend');
+  await page.locator('[data-action="back"]').click();
+  await page.locator('#new-thread-button').click();
+  await page.locator('#new-thread-first-message').fill('');
+  await page.locator('#new-thread-name').fill('空白对话仍可创建');
+  const sendsBeforeEmpty = sends;
+  await page.locator('#create-thread-submit').click();
+  await page.waitForFunction(() => state.detail?.thread.title === '空白对话仍可创建');
+  assert.equal(creates, 4);
+  assert.equal(sends, sendsBeforeEmpty, 'creating an empty conversation does not submit a message');
+  await page.locator('[data-action="back"]').click();
+  await page.locator('#new-thread-button').click();
+  await page.locator('#new-thread-first-message').fill('本地回执不可保存时不得创建');
+  const createsBeforeStorageFailure = creates, sendsBeforeStorageFailure = sends;
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    window.__restoreStorage = () => { Storage.prototype.setItem = original; };
+    Storage.prototype.setItem = function (key, value) {
+      if (String(key).startsWith('codex-phone-create:')) throw new DOMException('storage denied', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.locator('#create-thread-submit').click();
+  await page.locator('#new-thread-error').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#new-thread-error').innerText(), /尚未创建/);
+  assert.equal(creates, createsBeforeStorageFailure, 'a first-message creation requires a durable receipt');
+  assert.equal(sends, sendsBeforeStorageFailure, 'a first message is not sent when its recovery receipt cannot be stored');
+  await page.evaluate(() => window.__restoreStorage());
+  await page.keyboard.press('Escape');
   for (const [width, height] of [[375, 812], [390, 844], [1440, 1000]]) {
     await page.setViewportSize({ width, height });
     if (await page.locator('[data-action="back"]').isVisible()) await page.locator('[data-action="back"]').click();
@@ -195,8 +255,10 @@ try {
   const report = { passed: true, verifiedAt: new Date().toISOString(), noRealModelCalls: true, mobileList, compactHeader, checked: [
     'completed-and-interrupted-status', 'recent-24h-unread-baseline', 'unread-only-filter', 'viewed-final-marks-read',
     'read-state-survives-refresh', 'projection-replay-stays-read', 'later-user-clears-previous-result',
-    'unseen-long-result-stays-unread', 'reply-clears-only-existing-result', 'new-result-toast', 'create-project-thread', 'empty-thread-first-message',
-    'late-create-receipt-no-duplicate', 'offline-disables-create', 'mobile-session-list-primary-layout',
+    'unseen-long-result-stays-unread', 'reply-clears-only-existing-result', 'new-result-toast', 'create-project-thread', 'create-and-submit-first-message-once',
+    'late-create-receipt-survives-refresh-without-duplicate', 'unknown-first-message-receipt-survives-refresh-without-resend',
+    'empty-conversation-does-not-send-a-message', 'first-message-requires-durable-recovery-receipt',
+    'offline-disables-create', 'mobile-session-list-primary-layout',
     'single-row-device-and-title', '320-to-760-long-device-and-archived-title', '375-390-1440-no-overflow'], pageErrors: errors };
   writeFileSync(join(artifacts, 'browser-report.json'), JSON.stringify(report, null, 2), 'utf8'); console.log(JSON.stringify(report));
 } catch (error) { await page.screenshot({ path: join(artifacts, 'failure.png') }); throw error; }

@@ -55,21 +55,26 @@ async function enterApp(session) {
   const target = state.devices.some(d => d.id === initial) ? initial : route.deviceId ? null : state.devices[0]?.id;
   if (target) await switchDevice(target, false, route.threadId);
   else { renderDevices(); $('thread-list').replaceChildren(el('div', 'list-empty', route.deviceId ? '此电脑已解绑，请选择其他电脑' : '暂无电脑，请添加电脑')); }
-  state.directoryStream?.close(); const directory = state.directoryStream = new EventSource('/api/devices/events');
-  directory.addEventListener('devices', () => { if (state.directoryStream === directory) loadDevices().catch(() => {}); });
-  directory.addEventListener('account', () => { if (state.directoryStream === directory) PhoneAccounts.refresh().catch(() => {}); });
-  directory.onerror = () => { if (state.directoryStream === directory) api('/api/session').then(s => { if (!s.authenticated && state.directoryStream === directory) showLogin(); }).catch(() => {}); };
+  state.directoryStream?.close(); state.directoryStream = null;
+  if (!state.myHost) {
+    const directory = state.directoryStream = new EventSource('/api/devices/events');
+    directory.addEventListener('devices', () => { if (state.directoryStream === directory) loadDevices().catch(() => {}); });
+    directory.addEventListener('account', () => { if (state.directoryStream === directory) PhoneAccounts.refresh().catch(() => {}); });
+    directory.onerror = () => { if (state.directoryStream === directory) api('/api/session').then(s => { if (!s.authenticated && state.directoryStream === directory) showLogin(); }).catch(() => {}); };
+  }
   clearInterval(polling); polling = setInterval(async () => {
     if (!state.csrf || document.hidden) return;
     const deviceId = state.deviceId;
-    try { await loadDevices(); if (!deviceId) return; const data = await deviceApi('/status', undefined, deviceId);
+    try { await loadDevices(); if (!deviceId || deviceId !== state.deviceId) return;
+      if (state.myHost) { await loadList(); if (state.selected) await loadDetail(true); if (state.pending) await checkPending(); return; }
+      const data = await deviceApi('/status', undefined, deviceId);
       if (deviceId !== state.deviceId) return; updateStatus(data); if (state.selected) await loadDetail(); if (state.pending) await checkPending();
     } catch { if (deviceId === state.deviceId) markDisconnected(); }
   }, 5000);
 }
 async function loadDevices() {
   const seq = ++state.directorySeq, data = await api('/api/devices'); if (!state.csrf || seq !== state.directorySeq) return;
-  state.primaryDeviceId = data.primaryDeviceId; state.devices = data.devices;
+  state.primaryDeviceId = data.primaryDeviceId; state.devices = data.devices; state.myHost = data.myHost === true;
   PhoneAccounts.update(data.account);
   if (state.deviceId && !state.devices.some(d => d.id === state.deviceId)) {
     saveCurrentView(); resetFamily(); state.deviceId = ''; state.stream?.close(); state.listSeq++; state.detailSeq++; state.deviceSeq++;
@@ -126,7 +131,7 @@ function renderDevices() {
     const revoke = el('button', 'text-button danger-text', '解绑'); revoke.type = 'button'; revoke.dataset.deviceFocus = `${device.id}:revoke`; revoke.setAttribute('aria-label', `解绑 ${device.name}`);
     revoke.onclick = async () => { if (!confirm(`解绑“${device.name}”？这会断开连接，电脑上的任务可能仍在运行。重新接入需要新的配对码。`)) return;
       revoke.disabled = true; try { await deviceApi('/revoke', {}, device.id); await loadDevices(); notice('电脑已解绑'); } catch (e) { notice(e.message); } finally { revoke.disabled = false; } };
-    row.append(button, rename, revoke); box.append(row);
+    row.append(button); if (!device.myHost) row.append(rename, revoke); box.append(row);
   }
   if (!state.devices.length) box.append(el('p', 'device-empty', '暂无已绑定电脑'));
   if (focused && $('devices-dialog').open) [...box.querySelectorAll('[data-device-focus]')].find(node => node.dataset.deviceFocus === focused)?.focus({ preventScroll: true });
@@ -260,6 +265,7 @@ function renderStatus() {
   const s = state.status; $('status-detail').replaceChildren(...[['电脑', s.computer || '尚未连接'], ['状态', s.online ? '在线' : '离线'], ['最近同步', date(s.lastSync, true)], ['操作权限', s.controls ? '可续聊与停止手机任务' : '仅查看'], ['运行中的手机任务', String((s.activeTurns || []).length)]].map(([k, v]) => { const row = el('div', 'status-item'); row.append(el('span', '', k), el('span', '', v)); return row; }));
 }
 function connectEvents() {
+  if (state.myHost) { state.stream?.close(); state.stream = null; return; }
   state.stream?.close(); const deviceId = state.deviceId, stream = state.stream = new EventSource(`/api/devices/${deviceId}/events`);
   const current = () => state.deviceId === deviceId && state.stream === stream;
   stream.addEventListener('open', () => { if (current()) { void loadList(); if (state.selected) void loadDetail(true); void loadModels(); } });
@@ -481,7 +487,7 @@ function updateComposer() {
   $('composer-status').replaceChildren();
   $('composer-status').hidden = !reason && !entries.length;
   if (reason || entries.length) $('composer-status').append(el('span', '', reason || `${entries.length} 条提交待核对，仍可发送不同的新消息。`));
-  if (state.pending) { const b = el('button', 'text-button', '核对发送状态'); b.type = 'button'; b.onclick = async () => { const key = selectedKey(); await checkPending(); if (key === selectedKey() && state.pending && confirm('请先刷新并核对聊天记录。解除保护后再次发送，可能重复执行尚未确认的指令。已确认上一条的执行情况？')) { clearPending(); updateComposer(); } }; $('composer-status').append(b); }
+  if (state.pending) { const b = el('button', 'text-button', '核对发送状态'); b.type = 'button'; b.onclick = async () => { const key = selectedKey(); await checkPending(); if (!state.myHost && key === selectedKey() && state.pending && confirm('请先刷新并核对聊天记录。解除保护后再次发送，可能重复执行尚未确认的指令。已确认上一条的执行情况？')) { clearPending(); updateComposer(); } }; $('composer-status').append(b); }
   const taskLabels = { completed: '已完成', failed: '执行失败', interrupted: '已中断', idle: '空闲', unconfirmed: '待核对' };
   $('chat-badge').textContent = owned ? '执行中' : d?.thread.archived ? '已归档' : taskLabels[d?.execution?.state] || (d?.running ? '待核对' : '会话'); $('chat-badge').classList.toggle('running', !!owned);
   resizeComposer();
@@ -525,7 +531,7 @@ async function checkPending() {
   const id = state.selected, deviceId = state.deviceId, seq = state.deviceSeq;
   const entries = readPendingEntries(id, deviceId); if (!entries.length && state.pending) entries.push(state.pending);
   const results = await Promise.all(entries.slice(0, 20).map(async p => {
-    try { return { p, data: await deviceApi(`/commands/${p.id}`, undefined, deviceId) }; } catch { return { p }; }
+    try { return { p, data: await deviceApi(`/commands/${p.id}${state.myHost ? '?threadId=' + encodeURIComponent(id) : ''}`, undefined, deviceId) }; } catch { return { p }; }
   }));
   if (id !== state.selected || deviceId !== state.deviceId || seq !== state.deviceSeq) return;
   let refresh = false;
@@ -562,7 +568,9 @@ $('composer').addEventListener('submit', async event => {
   // Capture only the result present when the user replies, never a reply arriving during submission.
   rememberReadResult(resultReceipt(id, deviceId));
   state.sending.add(key); state.drafts.set(key, submitted);
-  try { localStorage.setItem(`codex-phone-pending:${key}`, JSON.stringify([...readPendingEntries(id, deviceId), receipt])); } catch {}
+  if (state.myHost && mode === 'steer') options.expectedTurnId = state.detail.execution?.turnId;
+  try { localStorage.setItem(`codex-phone-pending:${key}`, JSON.stringify([...readPendingEntries(id, deviceId), receipt])); }
+  catch { state.sending.delete(key); delivery('无法保存发送记录，尚未发送。请允许此网站保存数据。', true); updateComposer(); return; }
   state.pending = readPending(id, deviceId) || receipt; delivery('正在提交到电脑；此时可以继续编辑下一条。'); updateComposer();
   try { const result = await deviceApi(`/threads/${id}/send`, { text, requestId, attachmentIds, ...options }, deviceId);
     if (result.state === 'accepted') {
