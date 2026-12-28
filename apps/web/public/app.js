@@ -4,7 +4,7 @@ const state = { csrf: '', username: '', primaryDeviceId: '', deviceId: '', devic
   view: 'recent', threads: [], groups: [], selected: null, detail: null, status: {}, stream: null, listSeq: 0, detailSeq: 0,
   pending: null, drafts: new Map(), sending: new Set(), deviceViews: new Map(), deviceSeq: 0, directorySeq: 0,
   models: [], modelError: '', options: new Map(), projects: [], resultFilter: 'all', resultSeen: new Set(), resultReadAt: new Map(), listReady: false,
-  family: null, familySeq: 0, familyError: '', readingViews: new Map() };
+  family: null, familySeq: 0, familyError: '', readingViews: new Map(), myHostCapabilities: {} };
 let toastTimer, searchTimer, refreshTimer, polling, runningRefreshTimer, deliveryTimer, runningRefreshAt = 0, sessionEpoch = 0;
 const scopeKey = (threadId, deviceId = state.deviceId) => `${state.username}:${deviceId}:${threadId}`;
 const deviceApi = (path, data, deviceId = state.deviceId) => api(`/api/devices/${deviceId}${path}`, data);
@@ -36,7 +36,7 @@ function showLogin() {
   $('composer-settings-dialog').close(); clearTimeout(deliveryTimer);
   PhoneAttachments.reset();
   state.csrf = ''; state.stream?.close(); state.directoryStream?.close(); clearInterval(polling); clearTimeout(runningRefreshTimer); runningRefreshTimer = null; state.selected = null; state.detail = null; state.threads = []; state.listSeq++; state.detailSeq++; state.deviceSeq++; state.directorySeq++;
-  state.pending = null; state.groups = []; state.drafts.clear(); state.sending.clear(); state.devices = []; state.deviceId = ''; state.deviceViews.clear();
+  state.pending = null; state.groups = []; state.drafts.clear(); state.sending.clear(); state.devices = []; state.deviceId = ''; state.deviceViews.clear(); state.myHostCapabilities = {};
   $('thread-list').replaceChildren(); $('messages').replaceChildren(); $('message').value = ''; $('approval-panel').replaceChildren();
   $('devices-dialog').close(); $('pair-code').textContent = ''; $('pair-result').hidden = true; $('devices-list').replaceChildren();
   state.models = []; state.options.clear(); $('execution-status').textContent = ''; $('queue-panel').hidden = true; $('delivery-status').hidden = true;
@@ -74,7 +74,7 @@ async function enterApp(session) {
 }
 async function loadDevices() {
   const seq = ++state.directorySeq, data = await api('/api/devices'); if (!state.csrf || seq !== state.directorySeq) return;
-  state.primaryDeviceId = data.primaryDeviceId; state.devices = data.devices; state.myHost = data.myHost === true;
+  state.primaryDeviceId = data.primaryDeviceId; state.devices = data.devices; state.myHost = data.myHost === true; state.myHostCapabilities = data.myHostCapabilities || {};
   PhoneAccounts.update(data.account);
   if (state.deviceId && !state.devices.some(d => d.id === state.deviceId)) {
     saveCurrentView(); resetFamily(); state.deviceId = ''; state.stream?.close(); state.listSeq++; state.detailSeq++; state.deviceSeq++;
@@ -131,7 +131,7 @@ function renderDevices() {
     const revoke = el('button', 'text-button danger-text', '解绑'); revoke.type = 'button'; revoke.dataset.deviceFocus = `${device.id}:revoke`; revoke.setAttribute('aria-label', `解绑 ${device.name}`);
     revoke.onclick = async () => { if (!confirm(`解绑“${device.name}”？这会断开连接，电脑上的任务可能仍在运行。重新接入需要新的配对码。`)) return;
       revoke.disabled = true; try { await deviceApi('/revoke', {}, device.id); await loadDevices(); notice('电脑已解绑'); } catch (e) { notice(e.message); } finally { revoke.disabled = false; } };
-    row.append(button); if (!device.myHost) row.append(rename, revoke); box.append(row);
+    row.append(button); if (!device.myHost || device.canManage) row.append(rename, revoke); box.append(row);
   }
   if (!state.devices.length) box.append(el('p', 'device-empty', '暂无已绑定电脑'));
   if (focused && $('devices-dialog').open) [...box.querySelectorAll('[data-device-focus]')].find(node => node.dataset.deviceFocus === focused)?.focus({ preventScroll: true });
@@ -602,6 +602,17 @@ document.addEventListener('click', async event => {
       case 'devices': await loadDevices(); $('devices-dialog').showModal(); break;
       case 'pair': {
         button.disabled = true;
+        if (state.myHost) {
+          const code = prompt('输入电脑提供的一次性配对码');
+          if (!code?.trim()) { button.disabled = false; break; }
+          const name = prompt('电脑名称（可选）', '我的电脑') || '';
+          try {
+            await api('/api/device-pairings/claim', { code: code.trim(), name: name.trim(), platform: 'web' });
+            await loadDevices();
+            notice('电脑已授权到当前浏览器');
+          } catch (error) { notice(error.message); }
+          button.disabled = false; break;
+        }
         const result = await api('/api/device-pairings', {});
         $('pair-code').textContent = result.code; $('pair-expiry').textContent = `有效至 ${new Date(result.expiresAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
         $('pair-result').hidden = false; break;

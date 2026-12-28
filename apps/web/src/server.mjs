@@ -14,6 +14,7 @@ import { Accounts } from './accounts.mjs';
 import { isIP } from 'node:net';
 import { resultFileRoute, serveResultFile } from './server-results.mjs';
 import { myHostDirectory } from './my-host.mjs';
+import { createMyHostBridge } from './my-host-bridge.mjs';
 
 const sha = s => createHash('sha256').update(s).digest('hex');
 const cookieName = 'codex_phone';
@@ -21,6 +22,7 @@ class HttpError extends Error { constructor(status, message) { super(message); t
 
 export function createApp(config) {
   if (!config.agentToken || !config.passwordHash) throw new Error('Missing agent token or password hash');
+  const myHostProvider = config.myHost || (config.myHostBridge ? createMyHostBridge(config.myHostBridge) : null);
   const rootStore = new Store(config.database || resolve(ROOT, '.data', 'cache.sqlite'), config.ownerId || 'personal');
   const accounts = new Accounts(rootStore, config);
   const attachmentManager = new ServerAttachments(rootStore, config.database || resolve(ROOT, '.data', 'cache.sqlite'), config);
@@ -218,7 +220,7 @@ export function createApp(config) {
         res.end(readFileSync(resolve(ROOT, path))); return;
       }
       if (req.method === 'GET' && url.pathname === '/healthz') { json(res, 200, { ok: true }); return; }
-      if (req.method === 'POST' && url.pathname === '/api/device-pairings/claim') {
+      if (!myHostProvider && req.method === 'POST' && url.pathname === '/api/device-pairings/claim') {
         if (req.headers.origin && req.headers.origin !== publicOrigin) throw new HttpError(403, '请求来源验证失败');
         limit(pairingAttempts, `claim:${clientAddress(req)}`, 30, 60000);
         const data = await body(req);
@@ -336,18 +338,33 @@ export function createApp(config) {
       }
       // A My Host deployment has its own directory. Never fall through to an
       // account-wide legacy device, cache, pairing code or command on failure.
-      if (config.myHost && url.pathname !== '/api/devices/events') {
+      if (myHostProvider && url.pathname !== '/api/devices/events') {
         accounts.requireActive(ownerId);
-        const directory = await myHostDirectory(config.myHost, ownerId, session.id);
+        const directory = await myHostDirectory(myHostProvider, ownerId, session.id);
         const current = () => getSession(req)?.id === session.id && accounts.access(accounts.get(ownerId)) === 'active';
         if (!current()) throw new HttpError(403, '登录验证失效，请重新登录');
         if (req.method === 'GET' && url.pathname === '/api/devices') {
           json(res, 200, { account: accounts.public(accounts.get(ownerId)), myHost: true,
-            primaryDeviceId: directory.devices[0]?.id || '', devices: directory.devices }); return;
+            primaryDeviceId: directory.devices[0]?.id || '', devices: directory.devices,
+            myHostCapabilities: directory.capabilities }); return;
+        }
+        if (req.method === 'POST' && url.pathname === '/api/device-pairings/claim') {
+          const data = await body(req);
+          if (!directory.pair) throw new HttpError(409, '当前 My Host 尚未开放手机配对');
+          const result = await directory.pair(data);
+          json(res, 201, result); return;
         }
         const device = url.pathname.match(/^\/api\/devices\/([a-f\d-]{36})(\/.*)$/i);
         if (!device) throw new HttpError(404, '当前连接不支持此操作');
         const data = req.method === 'POST' ? await body(req) : null;
+        if (req.method === 'POST' && device[2] === '/rename') {
+          if (!directory.rename) throw new HttpError(409, '当前 My Host 尚未开放电脑改名');
+          json(res, 200, await directory.rename(device[1], data)); return;
+        }
+        if (req.method === 'POST' && device[2] === '/revoke') {
+          if (!directory.revoke) throw new HttpError(409, '当前 My Host 尚未开放电脑撤权');
+          json(res, 200, await directory.revoke(device[1])); return;
+        }
         const result = await directory.route(device[1], req.method, device[2], url.searchParams, data, config.controlsEnabled, current);
         json(res, 200, result); return;
       }

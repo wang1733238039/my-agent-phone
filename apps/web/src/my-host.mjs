@@ -33,9 +33,46 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
     verify(!byId.has(id));
     byId.set(id, b);
   }
+  const guard = id => {
+    const binding = byId.get(id);
+    if (!binding || !active(binding)) fail(403, '此浏览器尚未获得这台电脑的授权，或授权已失效');
+    return binding;
+  };
   return {
     devices: [...byId].map(([id, b]) => ({ id, deviceId: id, name: b.name, computer: b.name,
-      online: b.online === true, myHost: true, controls: false })),
+      online: b.online === true, myHost: true, controls: false,
+      canManage: typeof provider.rename === 'function' || typeof provider.revoke === 'function' })),
+    capabilities: {
+      pair: typeof provider.pair === 'function',
+      rename: typeof provider.rename === 'function',
+      revoke: typeof provider.revoke === 'function',
+    },
+    async pair(data) {
+      if (typeof provider.pair !== 'function') fail(409, '当前 My Host 尚未开放手机配对');
+      const name = typeof data?.name === 'string' ? data.name.trim() : '';
+      if (name.length > 80) fail(400, '电脑名称应为 1–80 个字符');
+      const binding = await provider.pair(identity, {
+        code: typeof data?.code === 'string' ? data.code : '',
+        name,
+        platform: data?.platform === 'android' ? 'android' : 'web',
+      });
+      verify(binding?.ownerId === ownerId && binding?.clientId === clientId);
+      return { ok: true, device: { id: deviceId(binding), name: binding.name, online: binding.online === true, myHost: true } };
+    },
+    async rename(id, data) {
+      const binding = guard(id);
+      if (typeof provider.rename !== 'function') fail(409, '当前 My Host 尚未开放电脑改名');
+      const name = typeof data?.name === 'string' ? data.name.trim() : '';
+      if (!name || name.length > 80) fail(400, '电脑名称应为 1–80 个字符');
+      await provider.rename(identity, binding.grantId, name);
+      return { ok: true };
+    },
+    async revoke(id) {
+      const binding = guard(id);
+      if (typeof provider.revoke !== 'function') fail(409, '当前 My Host 尚未开放电脑撤权');
+      await provider.revoke(identity, binding.grantId);
+      return { ok: true };
+    },
     async route(id, method, path, query, data, controlsEnabled, sessionValid) {
       const binding = byId.get(id);
       const guard = () => {
