@@ -21,9 +21,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MobileFoundationTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
-    @Before fun freshNativeState() { ui.runOnIdle { ui.activity.session.resetAcceptance() } }
+    @Before fun freshNativeState() {
+        ui.waitUntil(10_000) { !ui.activity.session.restoring }
+        ui.runOnIdle { ui.activity.session.resetAcceptance() }
+    }
     private fun demo() {
         ui.onNodeWithTag("chat-menu").performClick(); ui.onNodeWithTag("open-settings").performClick()
+        ui.onNodeWithTag("settings-demo-toggle").performScrollTo()
         ui.onNodeWithTag("settings-demo-toggle").performClick()
         ui.onNodeWithTag("settings-done").performClick()
     }
@@ -58,6 +62,17 @@ class MobileFoundationTest {
         ui.onNodeWithTag("message-input").assertIsDisplayed()
         ui.onNodeWithTag("send-message").assertIsNotEnabled()
         shot("demo-completed-light")
+    }
+
+    @Test fun myHostConnectionEntryShowsTheUnfinishedAccountAndPairingBoundary() {
+        ui.onNodeWithTag("chat-menu").performClick()
+        ui.onNodeWithTag("open-settings").performClick()
+        ui.onNodeWithTag("settings-add-client").performScrollTo().performClick()
+        ui.onNodeWithTag("agent-provider-my-host-phone").performClick()
+        ui.onNodeWithTag("my-host-phone-page").assertExists()
+        ui.onNodeWithTag("my-host-owner-id").assertExists()
+        ui.onNodeWithTag("my-host-pair").assertIsNotEnabled()
+        ui.onNodeWithText("My Host 个人登录接口、Android 局域网直连和茄子公网业务桥尚未上线。", substring = true).assertExists()
     }
 
     @Test fun sharedSendStopAndResumeReachNativeControls() {

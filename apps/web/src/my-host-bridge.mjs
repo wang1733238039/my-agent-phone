@@ -1,19 +1,36 @@
 const allowedPaths = new Set([
   '/v1/workspace',
   '/v1/history',
+  '/v1/threads/search-history',
+  '/v1/threads/next-turn-suggestion',
   '/v1/events',
+  '/v1/models',
+  '/v1/usage',
   '/v1/replies',
   '/v1/replies/status',
   '/v1/receipts',
   '/v1/stop',
+  '/v1/queue/execute',
+  '/v1/queue/cancel',
   '/v1/approvals',
+  '/v1/threads',
+  '/v1/threads/read',
+  '/v1/threads/actions',
+  '/v1/threads/fork-options',
+  '/v1/threads/fork',
+  '/v1/workspace-management',
   '/v1/desktop/creation-status',
   '/v1/desktop/creations',
+  '/v1/desktop/creation-attachments',
   '/v1/desktop/creations/submit',
   '/v1/desktop/creations/detach',
   '/v1/desktop/creation-receipts',
   '/v1/desktop/open',
   '/v1/desktop/open-status',
+  '/v1/connection-routes',
+  '/v1/voice/readiness',
+  '/v1/voice/transcriptions',
+  '/v1/voice/transcriptions/audio',
   '/v1/attachments',
   '/v1/attachments/resolve',
   '/v1/attachments/resolve-link',
@@ -23,6 +40,13 @@ const allowedPaths = new Set([
 
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
+};
+
+const unsupportedPhoneContract = () => {
+  const error = new Error('My Host 手机授权接口尚未上线');
+  error.status = 503;
+  error.code = 'MY_HOST_PHONE_UNAVAILABLE';
+  throw error;
 };
 
 function baseUrl(value) {
@@ -109,6 +133,9 @@ export function createMyHostBridge(config = {}) {
     });
     let value;
     try { value = await response.json(); } catch { value = null; }
+    if ((response.status === 404 || response.status === 501) && path.startsWith('/v1/phone/')) {
+      unsupportedPhoneContract();
+    }
     if (!response.ok) fail(response.status, value?.error || 'My Host bridge 请求失败');
     return validateResponse(value);
   }

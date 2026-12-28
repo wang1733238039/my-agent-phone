@@ -15,7 +15,9 @@ My Agent Phone `0.2.1-dev` debug APK 已在本机成功构建，并在 API 35 An
 
 Gradle 入口支持在忽略的 `.local/mobile-toolchain.json` 中指定 `gradleUserHome`；
 SDK、Gradle 缓存和签名均留在仓库外。Android 的 JVM 测试类已编译并通过 JUnit 执行
-12 项；Gradle `testDebugUnitTest` 任务的测试发现器在 Windows 中文路径下未能加载测试类。
+27 项（包括 My Host 契约、bridge、adapter 和 enterprise identity 签名测试）。Gradle
+`testDebugUnitTest` 在 Windows 中文长路径下的测试发现器仍可能无法加载测试类；使用本机
+`M:` 短路径映射运行同一源码和同一任务已通过。
 
 ## 上游工程说明
 

@@ -17,7 +17,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-internal class MyHostPhoneHttpError(val status: Int, message: String) : Exception(message)
+internal open class MyHostPhoneHttpError(val status: Int, message: String) : Exception(message)
+internal class MyHostPhoneUnavailableError(status: Int) :
+    MyHostPhoneHttpError(status, "My Host 手机授权接口尚未上线")
 
 /**
  * Narrow transport seam for the My Host phone bridge.
@@ -37,7 +39,7 @@ internal interface MyHostPhoneBridgeTransport {
 }
 
 internal class MyHostPhoneBridgeClient(
-    private val identity: MyHostPhoneContract.Identity,
+    internal val identity: MyHostPhoneContract.Identity,
     private val transport: MyHostPhoneBridgeTransport,
 ) {
     suspend fun authorizations(now: Long = System.currentTimeMillis()): List<MyHostPhoneContract.Grant> {
@@ -209,6 +211,9 @@ internal class OkHttpMyHostPhoneBridgeTransport(
                             NativeWireReader.read(it, MAX_RESPONSE_BYTES) { continuation.isActive }
                         }
                         if (!response.isSuccessful) {
+                            if (response.code == 404 || response.code == 501) {
+                                throw MyHostPhoneUnavailableError(response.code)
+                            }
                             val message = runCatching { JSONObject(wire).optString("error") }
                                 .getOrNull()
                                 ?.takeIf(String::isNotBlank)

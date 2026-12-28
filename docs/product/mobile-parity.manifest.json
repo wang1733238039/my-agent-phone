@@ -26414,8 +26414,98 @@
       "summary": "Add Android My Host contract and bridge client for per-install identity, grant expiry, full runtime target, allowlisted RPC paths, pairing, rename, revoke, and stable operation receipts. This does not claim Android UI, account login, or real Host phone routes.",
       "files": {
         "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "67adf1c85a89e29ac59fef06237a3620622fe3ec36c3248a5124f39ea3e25bd7",
-        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "60a1841974a51d7e0b3a98456653dfcf6eb8ba392043f48cc52889e94ae0bd15",
-        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "f285acec380fe9e949893ae69c616a4e7444170dc04f66c60f5fa8384af761b0"
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "43dbc536d642efb61d83c08d27c14521a637eb04c55d8826c0cc622133521ce0",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "614fcd333a24f1f625cd73dda6379338cc230db500308c1114d32f70b77c11b8"
+      }
+    },
+    {
+      "id": "my-host-phone-agent-adapter-20261228",
+      "baseCommit": "6abae81943f7bdf4ab5141bc6cfe728a431c476a",
+      "features": [
+        "F10",
+        "F26",
+        "F29",
+        "F43",
+        "F44",
+        "F45"
+      ],
+      "summary": "接入 My Host phone bridge 的 Android AgentReads/AgentCommands 适配，保留逐端授权、完整目标和原操作号回执；二进制附件仍明确等待 Host 契约。",
+      "files": {
+        "apps/android/build.gradle.kts": "bfbe23f906eb8402cacac98cc265c5eb420cc9ff71d2256da944e6861f772565",
+        "apps/android/src/main/kotlin/com/agenthub/android/AgentRegistry.kt": "0683a06f425eac4ac12ce60358f64201981f9f3dcdf24212b1be5651b5805465",
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "0770d7b095a2b731b8799cb4c6d5abdc536e408ce93adabcb32cc4b2ad452d9d",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "272157140ae27759c127c5c565754e981dd0fe55fe837a63ffcd19d0253dbe8b",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "cfa7cc0338732a8a1f29f277236a7d230b783084def837e5b73ceb5dffa9d2de",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "614fcd333a24f1f625cd73dda6379338cc230db500308c1114d32f70b77c11b8"
+      }
+    },
+    {
+      "id": "MAP-HOST-01-android-phone-20261228",
+      "baseCommit": "6abae81943f7bdf4ab5141bc6cfe728a431c476a",
+      "features": [
+        "F04",
+        "F05",
+        "F20",
+        "F21",
+        "F22",
+        "F23",
+        "F24",
+        "F25"
+      ],
+      "summary": "接入 My Host Phone Android 主流程：安装级客户端身份、加密配置与授权持久化、配对码管理页面，以及现有 AgentReads/AgentCommands 边界和原操作号回执适配。真实 Host / 账号 / 真机验收仍未完成。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/AgentRegistry.kt": "0683a06f425eac4ac12ce60358f64201981f9f3dcdf24212b1be5651b5805465",
+        "apps/android/src/main/kotlin/com/agenthub/android/EasyWorkConnectionPage.kt": "fb01b1381bf7a5965fbd81abab654246f5df67ce6cfd5a6c1b22f003ac1a8ae0",
+        "apps/android/src/main/kotlin/com/agenthub/android/MainActivity.kt": "4e16e0e9dca190650f69521d69361f4a998f2e4e80bc4781130b2c2b91cc9059",
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "0770d7b095a2b731b8799cb4c6d5abdc536e408ce93adabcb32cc4b2ad452d9d",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "272157140ae27759c127c5c565754e981dd0fe55fe837a63ffcd19d0253dbe8b",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "614fcd333a24f1f625cd73dda6379338cc230db500308c1114d32f70b77c11b8",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "cfa7cc0338732a8a1f29f277236a7d230b783084def837e5b73ceb5dffa9d2de",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneConnectionPage.kt": "ba2b2071eb3e1384c5e752359d436c0397865b9dea3477916a31cf186d3e8f99",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileFoundationTest.kt": "ca0e141c5c89180746989879313eff06a6cb67431e4d8735ea526da8496afb35"
+      }
+    },
+    {
+      "id": "my-host-phone-pair-rollback-20261228",
+      "baseCommit": "6abae81",
+      "features": [
+        "F04",
+        "F20",
+        "F21",
+        "F26"
+      ],
+      "summary": "Keep the previous Android My Host configuration, installation identity, grants, and clients when a replacement pairing attempt fails; only the confirmed pairing result replaces the active local state.",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "8730b6cb15bc37d7ccfdfcbfaf423329af807fa210986906e9155abae6275cb2",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "aea2830600d5557d109cb5277e0b7137d79b1fb4aa216d2c0d706816cd3bfbcc"
+      }
+    },
+    {
+      "id": "my-host-phone-unavailable-error-20261229",
+      "baseCommit": "6abae81",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "Show an explicit unavailable-contract error when My Host has not implemented the Phone authorization routes; preserve other Host route errors.",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "c40f0312fe67b12e75efa620ca7858ffc18bda443c66e1812343f66e4a2c165e",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "5ee25fba069fa7b27e9e2ab7aa3ffee65d11486fba806e24bc0552b3293a6da9"
+      }
+    },
+    {
+      "id": "my-host-enterprise-identity-transport-20261229",
+      "baseCommit": "6abae81943f7bdf4ab5141bc6cfe728a431c476a",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "增加网页与 Android 的 My Host enterprise identity 传输适配，冻结 enrollment 与 Ed25519 canonical request 签名，并明确禁止企业 grant 直接投影为 Phone RuntimeTarget。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostEnterpriseIdentity.kt": "972d2ebee506400a2ec5761b8be99ac9e35c7b596c313e5276c9e337f1be612c",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostEnterpriseIdentityTest.kt": "bf96bc5359e1886edf6b75c0992ad53327abb5554042305ff03a82d9edca8032"
       }
     }
   ]

@@ -41,6 +41,33 @@ class MyHostPhoneContractTest {
         assertEquals("我的电脑", body.getString("name"))
     }
 
+    @Test fun persistedConfigKeepsTheInstallationIdentityAndDoesNotChangeOnDecode() {
+        val config = MyHostPhoneConfig(
+            ownerId = "owner-1",
+            bridgeUrl = "https://bridge.example",
+            bridgeToken = "token-fixture",
+            clientId = "android-install-1",
+            publicKey = "public-key",
+        )
+        val decoded = MyHostPhoneConfig.decode(config.json())
+        assertEquals(config, decoded)
+        assertEquals(config.ownerId, decoded.identity().ownerId)
+        assertEquals(config.clientId, decoded.identity().clientId)
+        assertEquals(config.publicKey, decoded.identity().publicKey)
+    }
+
+    @Test fun configRejectsAnEmptyBridgeCredentialBeforeCreatingTransport() {
+        assertThrows(IllegalArgumentException::class.java) {
+            MyHostPhoneConfig("owner-1", "https://bridge.example", "", "android-install-1")
+        }
+    }
+
+    @Test fun unavailablePhoneContractHasExplicitUserFacingError() {
+        val error = MyHostPhoneUnavailableError(404)
+        assertEquals(404, error.status)
+        assertEquals("My Host 手机授权接口尚未上线", error.message)
+    }
+
     @Test fun bindingAndRpcRetainTheFullTarget() {
         val grant = grant()
         val rpc = MyHostPhoneContract.rpc(
@@ -164,11 +191,123 @@ class MyHostPhoneContractTest {
         assertEquals("op-1", call.body.getJSONObject("query").getString("id"))
     }
 
+    @Test fun bridgeClientPairsRenamesAndRevokesOnlyThisAndroidGrant() = runBlocking {
+        val transport = FakeTransport()
+        transport.handler = { call ->
+            when (call.path) {
+                "/v1/phone/pairing/claim" -> {
+                    val body = call.body!!
+                    assertEquals(identity.ownerId, body.getString("ownerId"))
+                    assertEquals(identity.clientId, body.getString("clientId"))
+                    assertEquals("android", body.getString("platform"))
+                    assertEquals("PAIR-123", body.getString("code"))
+                    assertEquals(identity.publicKey, body.getString("publicKey"))
+                    JSONObject().put(
+                        "binding",
+                        JSONObject()
+                            .put("ownerId", identity.ownerId)
+                            .put("clientId", identity.clientId)
+                            .put("grantId", "grant-1")
+                            .put("name", "Pixel")
+                            .put("authorized", true)
+                            .put("expiresAt", System.currentTimeMillis() + 600_000L)
+                            .put("target", target),
+                    )
+                }
+                else -> JSONObject().put("ok", true)
+            }
+        }
+        val bridge = MyHostPhoneBridgeClient(identity, transport)
+        val grant = bridge.pair("PAIR-123", "Pixel")
+        bridge.rename(grant, "Pixel 2")
+        bridge.revoke(grant)
+
+        assertEquals("grant-1", grant.grantId)
+        assertEquals(listOf("POST", "PATCH", "DELETE"), transport.calls.map { it.method })
+        assertEquals(
+            listOf(
+                "/v1/phone/pairing/claim",
+                "/v1/phone/authorizations/grant-1",
+                "/v1/phone/authorizations/grant-1",
+            ),
+            transport.calls.map { it.path },
+        )
+        assertEquals("Pixel 2", transport.calls[1].body!!.getString("name"))
+        assertEquals(identity.clientId, transport.calls[2].body!!.getString("clientId"))
+    }
+
+    @Test fun agentAdapterUsesTheStoredGrantAndKeepsTheOriginalMessageId() = runBlocking {
+        val transport = FakeTransport()
+        transport.handler = { call ->
+            assertEquals("/v1/phone/grants/grant-1/request", call.path)
+            val request = call.body!!
+            assertEquals("/v1/replies", request.getString("path"))
+            assertEquals("host-1", request.getJSONObject("target").getString("hostId"))
+            assertEquals("host-1", request.getJSONObject("query").getString("hostId"))
+            val body = request.getJSONObject("body")
+            assertEquals("op-1", body.getString("clientMessageId"))
+            JSONObject()
+                .put("result", JSONObject()
+                    .put("hostId", "host-1")
+                    .put("threadId", "thread-1")
+                    .put("clientMessageId", "op-1")
+                    .put("state", "accepted")
+                    .put("turnId", "turn-1")
+                    .put("error", JSONObject.NULL)
+                    .put("attachmentIds", org.json.JSONArray()))
+        }
+        val bridge = MyHostPhoneBridgeClient(identity, transport)
+        val stored = MyHostPhoneGrantStore()
+        val grant = grant()
+        stored.put(grant)
+        val adapter = MyHostPhoneAgentClient(bridge, stored)
+        val client = MobileClient(
+            id = grant.target.hostId,
+            name = grant.name,
+            scope = grant.target,
+            endpoint = "https://bridge.example",
+            online = true,
+            mode = "my-host-phone",
+        )
+        val receipt = adapter.send(
+            client,
+            ReplyIntent("host-1", "thread-1", "op-1", "继续", emptyList(), "next-turn"),
+        )
+        assertEquals("op-1", receipt.operationId)
+        assertEquals("turn-1", receipt.turnId)
+    }
+
+    @Test fun agentAdapterRejectsAStoredGrantFromAnotherOwnerOrInstallation() {
+        val client = MobileClient(
+            id = "host-1",
+            name = "我的电脑",
+            scope = HostReadCodec.target(target),
+            endpoint = "https://bridge.example",
+            online = true,
+            mode = "my-host-phone",
+        )
+
+        listOf(
+            grant().copy(ownerId = "another-owner"),
+            grant().copy(clientId = "another-installation"),
+        ).forEach { staleGrant ->
+            val transport = FakeTransport()
+            val stored = MyHostPhoneGrantStore().apply { put(staleGrant) }
+            val adapter = MyHostPhoneAgentClient(MyHostPhoneBridgeClient(identity, transport), stored)
+
+            assertThrows(HostReadError::class.java) {
+                runBlocking { adapter.workspace(client, null, null) }
+            }
+            assertEquals(0, transport.calls.size)
+        }
+    }
+
     private data class Call(val method: String, val path: String, val body: JSONObject?)
 
     private class FakeTransport : MyHostPhoneBridgeTransport {
         val calls = mutableListOf<Call>()
         val responses = mutableMapOf<String, JSONObject>()
+        var handler: ((Call) -> JSONObject)? = null
 
         override suspend fun request(
             method: String,
@@ -176,8 +315,11 @@ class MyHostPhoneContractTest {
             query: Map<String, String>,
             body: JSONObject?,
         ): JSONObject {
-            calls += Call(method, path, body)
-            return responses[path]?.let { JSONObject(it.toString()) } ?: JSONObject()
+            val call = Call(method, path, body)
+            calls += call
+            return handler?.invoke(call)
+                ?: responses[path]?.let { JSONObject(it.toString()) }
+                ?: JSONObject()
         }
     }
 }

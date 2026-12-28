@@ -39,7 +39,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 @Composable internal fun ConnectionPage(session: MobileSession,editing: MobileClient?,draftOverride: EasyWorkConnectionDraft?=null,header: (@Composable ()->Unit)?=null,saved: ()->Unit) {
-    var provider by remember { mutableStateOf(editing?.scope?.agentId?:if(session.incomingEasyWorkLink!=null)"easywork" else "codex") }
+    var provider by remember {
+        mutableStateOf(
+            when {
+                editing?.mode == "my-host-phone" -> "my-host-phone"
+                editing?.scope?.agentId != null -> editing?.scope?.agentId.orEmpty()
+                session.incomingEasyWorkLink != null -> "easywork"
+                else -> "codex"
+            },
+        )
+    }
     val rememberedDraft=remember(editing?.id) { EasyWorkConnectionDraft(editing?.name?:"EasyWork",editing?.agentConnection?.candidates?.firstOrNull { it.transportId=="relay-http" }?.endpoint?:"https://51easyai.com").apply {if(editing?.migrationEasyWork!=null)method="扫码连接"} }
     val easyWorkDraft=draftOverride?:rememberedDraft
     LaunchedEffect(session.incomingEasyWorkLink,session.connectionBusy) { if(session.incomingEasyWorkLink!=null&&!session.connectionBusy)provider="easywork" }
@@ -49,7 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             val colors=MaterialTheme.colorScheme
             val providerLabel=productText("Agent 客户端")
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=16.dp).clip(RoundedCornerShape(10.dp)).background(colors.onSurface.copy(alpha=.08f)).padding(3.dp).testTag("agent-provider").selectableGroup().semantics { contentDescription=providerLabel }) {
-                listOf("codex" to "Codex","easywork" to "EasyWork").forEach { (id,title)->
+                listOf("codex" to "Codex","easywork" to "EasyWork","my-host-phone" to "My Host").forEach { (id,title)->
                     Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(8.dp)).background(if(provider==id)colors.background else androidx.compose.ui.graphics.Color.Transparent).selectable(provider==id,enabled=!session.connectionBusy,role=Role.Tab,onClick={ if(!session.connectionBusy)provider=id }).testTag("agent-provider-$id"),contentAlignment=Alignment.Center) { Text(title,fontSize=14.sp,fontWeight=FontWeight.Medium) }
                 }
             }
@@ -57,6 +66,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         key(provider) { when(provider) {
             "easywork"->EasyWorkConnectionPage(session,editing,easyWorkDraft,saved)
             "codex"->CodexConnectionPage(session,editing,saved)
+            "my-host-phone"->MyHostPhoneConnectionPage(session,editing,saved)
             else->Text(productText("此 Agent 的配置界面尚未注册"),Modifier.padding(16.dp))
         } }
     }

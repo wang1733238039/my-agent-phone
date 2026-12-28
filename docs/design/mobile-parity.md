@@ -1,6 +1,6 @@
 # 双端 UI 一致性规格
 
-2026-12-28 MAP-HOST-01／UI02／UI04／UI05：My Agent Phone 网页与 Android 保持相同的品牌、操作顺序和关键文案。登录只确认账号；每个浏览器设备和 Android 安装必须单独授权目标电脑。新建对话共用项目选择和首条消息流程；My Host 模式下首条消息随一次 staged creation 提交，未知结果只核对原号。网页已接入服务端 bridge 契约，并在设备列表使用“输入电脑配对码 → 授权 → 改名/撤权”的顺序；Android 已准备相同的身份、grant、完整目标和原号回执契约校验，并加入可替换的 HTTP bridge 客户端，但尚未接入原生授权界面。真实 My Host 授权 UI、网页出站桥、实体手机仍待验收。见[本轮状态](../acceptance/my-host-phone-integration-20261228.md)。
+2026-12-28 MAP-HOST-01／UI02／UI04／UI05：网页与 Android 沿用相同品牌、配对顺序和授权文案；账号登录与电脑授权分开，浏览器和 Android 安装必须各自验证配对码。两端保留同一完整 Host/thread 目标和原操作号；发送超时只查原回执，新建及首条消息沿用 staged creation 回执。网页已有服务端 bridge 适配和逐浏览器授权入口。Android `MainActivity` 已接入 provider、安装级身份与公钥、本机加密配置/grant 保存、配对和授权管理页面及 Agent 读写适配；当前手工 owner/Bridge/凭据表单仅供接口联调，不是正式账号登录。My Host 账号接口、Android 局域网直连和茄子域名电脑出站桥尚未实现，Android 当前 prototype 也不能把网页服务端专用 bridge token 当作正式手机会话凭据。源码、JVM/模拟器结果不代表真实 Host、实体手机或生产验收。见[本轮状态](../acceptance/my-host-phone-integration-20261228.md)。
 
 2026-11-27 F03／F04／UI01：最近列表按原桌面更新时间呈现，执行/审批/失败/未知沿用既有状态，不推断完成。Android 前台静默刷新不显示全局 loading、不重读历史或改动草稿；iOS 共用 Host，定时策略未改，双端实际页面待验。见[专项记录](../acceptance/windows-shared-sidebar-20261127.md)。
 

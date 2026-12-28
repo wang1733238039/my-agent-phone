@@ -28,7 +28,7 @@ data class MobileClient(val id: String, val name: String, val scope: TargetScope
         ConnectionPhase.FAILED -> "连接未完成 · 查看缓存"
     }
     val sourceLabel get() = if (isDemo) "界面体验 · 本地示例" else when (mode) {
-        "desktop-runtime" -> "原桌面连接"; "easywork-runtime" -> "EasyWork 连接"; "managed-runtime" -> "托管连接"; "shared-runtime" -> "共享连接"; else -> "历史连接"
+        "desktop-runtime" -> "原桌面连接"; "easywork-runtime" -> "EasyWork 连接"; "my-host-phone" -> "My Host 连接"; "managed-runtime" -> "托管连接"; "shared-runtime" -> "共享连接"; else -> "历史连接"
     }
 }
 data class PendingAgentLink(val presentation: String=UUID.randomUUID().toString(),val payload: String)
@@ -63,7 +63,12 @@ internal class NativeTimelineCache {
 
 /** Main-thread native state; public rules and projection come from the shared core. */
 @Stable
-class MobileSession(private val storage: NativeSessionStorage? = null, reader: HostReads? = null, commandProvider: CodexCommands? = null) : NativePanelNoticeSession {
+class MobileSession(
+    private val storage: NativeSessionStorage? = null,
+    reader: HostReads? = null,
+    commandProvider: CodexCommands? = null,
+    private var myHostPhone: MyHostPhoneAgentClient? = null,
+) : NativePanelNoticeSession {
     companion object { const val P9_NOTIFICATION_COLD_PORT_HOOK = NativeChatNotificationColdStart.HOOK_VERSION }
     var voice by mutableStateOf<VoiceInputController?>(null)
         private set
@@ -270,7 +275,14 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
     private var suggestionSurfaceNavigation: String?=null
     private var suggestionSurfaceInteractive=false
     private var suggestionReadsVisible=false
-    private fun registry(reader: HostReads?,commands: CodexCommands?)=AgentRegistry(reader?:NativeHostReads { storage?.token(it).orEmpty() },commands?:NativeCodexCommands { storage?.token(it).orEmpty() }).apply { easyWorkAgent?.let { register("easywork",it,it) } }
+    private var baseReader: HostReads? = reader
+    private var baseCommands: CodexCommands? = commandProvider
+    private var myHostRuntime: MyHostPhoneRuntime? = null
+    private fun registry(reader: HostReads? = baseReader,commands: CodexCommands? = baseCommands)=AgentRegistry(
+        reader?:NativeHostReads { storage?.token(it).orEmpty() },
+        commands?:NativeCodexCommands { storage?.token(it).orEmpty() },
+        myHostPhone?.let { it to it },
+    ).apply { easyWorkAgent?.let { register("easywork",it,it) } }
     private var providers=registry(reader,commandProvider)
     internal var computerFiles by mutableStateOf<NativeComputerFileModel?>(null);private set
     private fun computerFileReadingClient(): MobileClient? {
@@ -298,6 +310,133 @@ class MobileSession(private val storage: NativeSessionStorage? = null, reader: H
     private var commands: CodexCommands = providers
     val usage = MobileUsageStore { client -> commands.usage(client) }
     private var execution = storage?.let { NativeCodexFlow(it,reads,commands).apply { confirmedReplyReads=::confirmedReplyReads } }
+
+    /**
+     * Installs or removes the optional My Host provider without changing the
+     * existing Codex/EasyWork provider instances or persisted sessions.
+     */
+    internal fun configureMyHostPhone(runtime: MyHostPhoneRuntime?) {
+        myHostRuntime = runtime
+        myHostPhone = runtime?.agent()
+        providers = registry()
+        reads = providers
+        commands = providers
+        execution = storage?.let { NativeCodexFlow(it, reads, commands).apply { confirmedReplyReads = ::confirmedReplyReads } }
+    }
+
+    internal fun myHostConfigured() = myHostRuntime?.configured() == true
+    internal fun myHostIntegrationConfigured() = myHostRuntime != null
+    internal fun myHostConfig() = myHostRuntime?.currentConfig()
+    internal fun myHostGrantSnapshot(): List<MyHostPhoneContract.Grant> = myHostRuntime?.grants?.snapshot().orEmpty()
+
+    internal fun restoreMyHostGrantClients() {
+        val runtime = myHostRuntime ?: return
+        val config = runtime.currentConfig() ?: return
+        val endpoint = config.bridgeUrl
+        runtime.grants.snapshot().forEach { grant ->
+            if (grant.ownerId == config.ownerId && grant.clientId == config.clientId) {
+                replaceClient(
+                    MobileClient(
+                        id = grant.target.hostId,
+                        name = grant.name,
+                        scope = grant.target,
+                        endpoint = endpoint,
+                        online = grant.online,
+                        mode = "my-host-phone",
+                        requiresReadTarget = true,
+                        readerId = grant.grantId,
+                    ),
+                )
+            }
+        }
+        if (realClients.isNotEmpty() && selectedClient.isDemo) {
+            selectedClient = realClients.first()
+        }
+    }
+
+    internal suspend fun pairMyHostPhone(
+        ownerId: String,
+        bridgeUrl: String,
+        bridgeToken: String,
+        code: String,
+        name: String,
+    ): MobileClient {
+        val currentStorage = storage ?: error("My Host 手机授权需要可写的本地存储")
+        val runtime = myHostRuntime ?: MyHostPhoneRuntime.from(currentStorage).also { myHostRuntime = it }
+        val previous = runtime.currentConfig()
+        val previousGrants = runtime.grants.snapshot()
+        val grant = try {
+            runtime.configure(ownerId, bridgeUrl, bridgeToken)
+            configureMyHostPhone(runtime)
+            runtime.pair(code, name)
+        } catch (failure: Throwable) {
+            runtime.restore(previous, previousGrants)
+            configureMyHostPhone(runtime)
+            throw failure
+        }
+        if (previous != null &&
+            (previous.ownerId != ownerId.trim() || previous.bridgeUrl.trimEnd('/') != bridgeUrl.trim().trimEnd('/'))
+        ) {
+            realClients.filter { it.mode == "my-host-phone" }.map { it.id }.forEach(::removeClient)
+        }
+        val client = MobileClient(
+            id = grant.target.hostId,
+            name = grant.name,
+            scope = grant.target,
+            endpoint = runtime.currentConfig()?.bridgeUrl,
+            online = grant.online,
+            mode = "my-host-phone",
+            requiresReadTarget = true,
+            readerId = grant.grantId,
+        )
+        replaceClient(client)
+        select(client)
+        persistMetadata()
+        return client
+    }
+
+    internal suspend fun refreshMyHostPhoneAuthorizations(): List<MyHostPhoneContract.Grant> {
+        val runtime = myHostRuntime ?: return emptyList()
+        val values = runtime.refresh()
+        val authorizedHosts = values.mapTo(mutableSetOf()) { it.target.hostId }
+        realClients
+            .filter { it.mode == "my-host-phone" && it.id !in authorizedHosts }
+            .map { it.id }
+            .forEach(::removeClient)
+        values.forEach { grant ->
+            val current = realClients.firstOrNull { it.id == grant.target.hostId && it.mode == "my-host-phone" }
+            if (current != null) {
+                replaceClient(
+                    current.copy(
+                        name = grant.name,
+                        scope = grant.target,
+                        endpoint = runtime.currentConfig()?.bridgeUrl,
+                        online = grant.online,
+                        readerId = grant.grantId,
+                    ),
+                )
+            } else {
+                restoreMyHostGrantClients()
+            }
+        }
+        persistMetadata()
+        return values
+    }
+
+    internal suspend fun renameMyHostPhone(client: MobileClient, name: String) {
+        val runtime = myHostRuntime ?: error("My Host 手机授权尚未配置")
+        val agent = runtime.agent() ?: error("请先配置 My Host 账号和连接地址")
+        agent.rename(client, name)
+        replaceClient(client.copy(name = name.trim()))
+        persistMetadata()
+    }
+
+    internal suspend fun revokeMyHostPhone(client: MobileClient) {
+        val runtime = myHostRuntime ?: error("My Host 手机授权尚未配置")
+        val agent = runtime.agent() ?: error("请先配置 My Host 账号和连接地址")
+        agent.revoke(client)
+        removeClient(client.id)
+    }
     private val freshWorkspaces=mutableStateMapOf<String,Boolean>()
     private val freshHistories=mutableStateMapOf<String,Boolean>()
     private val draftVersions=mutableStateMapOf<String,String>()

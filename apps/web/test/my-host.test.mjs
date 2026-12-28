@@ -42,10 +42,26 @@ test('My Host bridge keeps the server token private and forwards only allowliste
   assert.equal(bindings.length, 1);
   const result = await bindings[0].request('/v1/replies/status?hostId=host&id=message', null);
   assert.deepEqual(result, { hostId: 'host' });
-  assert.equal(calls.length, 2);
+  await bindings[0].request('/v1/desktop/creation-attachments?id=operation&attachmentId=file', null);
+  assert.equal(JSON.parse(calls[2].options.body).path, '/v1/desktop/creation-attachments');
+  assert.equal(calls.length, 3);
   assert.equal(calls[0].options.headers.Authorization, 'Bearer server-bridge-token-123456');
   assert.equal(JSON.parse(calls[1].options.body).path, '/v1/replies/status');
   await assert.rejects(bindings[0].request('/v1/arbitrary', null), /不支持此操作/);
+});
+
+test('My Host bridge reports an explicit unavailable contract when Phone routes are absent', async () => {
+  const bridge = createMyHostBridge({
+    baseUrl: 'https://bridge.example',
+    token: 'server-bridge-token-123456',
+    fetchImpl: async () => new Response(JSON.stringify({ error: 'Not found' }), { status: 404 }),
+  });
+  await assert.rejects(
+    bridge.authorized({ ownerId: 'owner', clientId: 'client' }),
+    error => error?.status === 503 &&
+      error?.code === 'MY_HOST_PHONE_UNAVAILABLE' &&
+      error.message === 'My Host 手机授权接口尚未上线',
+  );
 });
 
 test('My Host web mode supports per-browser pairing, rename and revoke without legacy fallback', async t => {

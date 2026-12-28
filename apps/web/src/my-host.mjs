@@ -22,7 +22,10 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
   const identity = { ownerId, clientId };
   let bindings;
   try { bindings = await provider.authorized(identity); }
-  catch { fail(503, '暂时无法核对电脑授权'); }
+  catch (error) {
+    if (error?.code === 'MY_HOST_PHONE_UNAVAILABLE') fail(503, error.message);
+    fail(503, '暂时无法核对电脑授权');
+  }
   const active = b => b?.ownerId === ownerId && b.clientId === clientId && b.authorized === true &&
     typeof b.grantId === 'string' && b.grantId && Number.isFinite(b.expiresAt) && b.expiresAt > Date.now() &&
     b.target?.agentId === 'codex' && keys.every(k => typeof b.target[k] === 'string' && b.target[k]);

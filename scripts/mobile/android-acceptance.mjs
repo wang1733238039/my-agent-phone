@@ -11,6 +11,8 @@ import { startRealReadGate } from './android-real-read-gate.mjs';
 // which also install on any USB phone attached to the development computer.
 const serial = process.env.ANDROID_SERIAL;
 assert(serial?.startsWith('emulator-'), 'Set ANDROID_SERIAL to the dedicated emulator');
+const applicationId = process.env.MOBILE_APPLICATION_ID ?? 'com.codexmobile.personal.debug';
+const testApplicationId = applicationId + '.test';
 const local = JSON.parse(await readFile('.local/mobile-toolchain.json', 'utf8'));
 const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? local.androidSdk;
 const adb = resolve(sdk, 'platform-tools/adb');
@@ -23,7 +25,7 @@ assert(
 );
 const realReadPath = process.env.ANDROID_REAL_HISTORY;
 assert(!realReadPath || phase === 'A3');
-const expectedTests = realReadPath ? 1 : phase === 'A3' ? 44 : phase === 'A2' ? 15 : 5;
+const expectedTests = realReadPath ? 1 : phase === 'A3' ? 44 : phase === 'A2' ? 15 : 6;
 const testClasses = realReadPath
   ? 'com.agenthub.android.MobileRealReadTest'
   : phase === 'A3'
@@ -116,7 +118,7 @@ console.log('Running', phase, 'Android native tests; evidence:', output);
 // dedicated emulator's synthetic acceptance App to restore actual prompt state.
 if (phase === 'A3' && Number(report.api) < 28 && !realReadPath) {
   try {
-    call('uninstall', 'com.easyai.agenthub.android.debug');
+    call('uninstall', applicationId);
   } catch {
     // A fresh emulator installation may not contain the previous screenshot directory.
   }
@@ -128,7 +130,7 @@ call(
   'shell',
   'rm',
   '-rf',
-  '/sdcard/Android/data/com.easyai.agenthub.android.debug/files/acceptance/' + phase,
+  '/sdcard/Android/data/' + applicationId + '/files/acceptance/' + phase,
 );
 const animations = new Map(
   ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'].map((key) => [
@@ -149,13 +151,13 @@ if (phase === 'A3' && !realRead) {
     'android.permission.CAMERA',
     ...(Number(report.api) >= 37 ? ['android.permission.ACCESS_LOCAL_NETWORK'] : []),
   ]) {
-    call('shell', 'pm', 'revoke', 'com.easyai.agenthub.android.debug', permission);
+    call('shell', 'pm', 'revoke', applicationId, permission);
     if (Number(report.api) >= 28)
       call(
         'shell',
         'pm',
         'clear-permission-flags',
-        'com.easyai.agenthub.android.debug',
+        applicationId,
         permission,
         'user-set',
         'user-fixed',
@@ -193,7 +195,7 @@ const child = spawn(adb, [
         realRead.proof.replySha256,
       ]
     : []),
-  'com.easyai.agenthub.android.debug.test/androidx.test.runner.AndroidJUnitRunner',
+  testApplicationId + '/androidx.test.runner.AndroidJUnitRunner',
 ]);
 let text = '';
 for (const stream of [child.stdout, child.stderr])
@@ -281,7 +283,7 @@ if (!realRead)
   try {
     call(
       'pull',
-      '/sdcard/Android/data/com.easyai.agenthub.android.debug/files/acceptance/' + phase,
+      '/sdcard/Android/data/' + applicationId + '/files/acceptance/' + phase,
       output + '/screenshots',
     );
   } catch {

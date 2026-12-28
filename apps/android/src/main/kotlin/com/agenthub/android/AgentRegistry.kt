@@ -1,12 +1,18 @@
 package com.agenthub.android
 
 /** Registration is by stable provider ID. Display names never dispatch operations. */
-class AgentRegistry(private val codexReads: AgentReads,private val codexCommands: AgentCommands): AgentReads,AgentCommands {
+class AgentRegistry(
+    private val codexReads: AgentReads,
+    private val codexCommands: AgentCommands,
+    myHostPhone: Pair<AgentReads, AgentCommands>? = null,
+): AgentReads,AgentCommands {
     private val providers=mutableMapOf("codex" to (codexReads to codexCommands))
+    init { myHostPhone?.let { providers["my-host-phone"] = it } }
     fun register(id: String,reads: AgentReads,commands: AgentCommands) { require(id.isNotBlank()&&id !in providers);providers[id]=reads to commands }
     private fun provider(client: MobileClient,presentationOnly: Boolean=false): Pair<AgentReads,AgentCommands> {
         if(!presentationOnly)NativeMigrationEasyWorkGate.requireReady(client)
-        val id=client.agentConnection?.target?.agentId?:client.scope?.agentId?:"codex"
+        val id=if(client.mode=="my-host-phone") "my-host-phone"
+            else client.agentConnection?.target?.agentId?:client.scope?.agentId?:"codex"
         require(client.agentConnection==null||sameScope(client.scope,client.agentConnection.target)) { "客户端完整目标不匹配" }
         return providers[id]?:error("未注册此 Agent")
     }

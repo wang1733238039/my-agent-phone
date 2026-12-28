@@ -55,6 +55,7 @@ open class MainActivity : ComponentActivity() {
     private fun configureRuntime(value: MobileSession,storage: NativeSessionStorage,migrationRestore: Boolean=false) {
         check(nativeRuntime) { "Local preference acceptance cannot enter migration runtime assembly" }
         value.migrationController=migration
+        configureMyHostIntegration(value)
         readNetworkMonitor=NativeReadNetworkMonitor(runtimeContext(),value::observeNetworkReadPath)
         value.configureVoice(runtimeContext())
         configureDiscovery(value,storage)
@@ -130,6 +131,12 @@ open class MainActivity : ComponentActivity() {
         NativeChatNotificationColdStart.noteDefaultStorage(context)
         return InitialSession(MobileSession(NativeSessionStorage(context)))
     }
+    private fun configureMyHostIntegration(value: MobileSession) {
+        if (value.migrationStorage.localInspectionOnly) return
+        if (!value.myHostIntegrationConfigured())
+            value.configureMyHostPhone(MyHostPhoneRuntime.from(value.migrationStorage))
+        value.restoreMyHostGrantClients()
+    }
     private fun finishCreation(savedInstanceState: Bundle?) {
         NativeReadAcceptanceTiming.configure(runtimeContext(),intent)
         @Suppress("DEPRECATION")
@@ -141,6 +148,7 @@ open class MainActivity : ComponentActivity() {
         session=retained ?: cold?.session ?: checkNotNull(initial).session
         nativeRuntime=(retainedState as? Retained)?.nativeRuntime ?: initial?.nativeRuntime ?: true
         if(nativeRuntime)configurePrivateSession(session)
+        if(nativeRuntime)configureMyHostIntegration(session)
         if(!nativeRuntime) {
             // Only an independent debug acceptance subclass can request this finite UI surface.
             check(BuildConfig.DEBUG&&BuildConfig.APPLICATION_ID=="com.easyai.agenthub.android.acceptance"&&
@@ -170,6 +178,9 @@ open class MainActivity : ComponentActivity() {
         setContent {
             NativeMigrationSystemHost(migration)
             LaunchedEffect(session,session.restoring) { if(nativeRuntime){session.bindStoredVoicePreferencesIfReady();session.bindStoredVoiceDiscardIfReady(runtimeContext())} }
+            LaunchedEffect(session,session.restoring) {
+                if(nativeRuntime&&!session.restoring)session.restoreMyHostGrantClients()
+            }
             AgentHubApp(session) { dark ->
                 if (systemBarsDark != dark) {
                     systemBarsDark = dark

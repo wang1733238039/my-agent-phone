@@ -1,6 +1,6 @@
 # iOS / Android 功能与一致性清单
 
-2026-12-28 MAP-HOST-01／F03／F04／F17／F26：手机网页与 Android 作为 My Host 优先客户端，账号登录与目标电脑授权分开；网页设备和 Android 安装分别授权后，按同一 Host/thread 身份查看会话。网页已增加可注入的 My Host 适配层，按完整 RuntimeTarget、授权有效期和稳定操作号读写会话；Android 已增加传输无关的授权契约、OkHttp bridge 客户端和原号回执查单，尚未接入原生授权界面。真实个人授权接口、茄子出站桥、实体手机和生产域名仍未完成，不能表述为已可用。当前状态见[My Host 对接进度](../acceptance/my-host-phone-integration-20261228.md)。
+2026-12-28 MAP-HOST-01／F03／F04／F17／F26：手机网页与 Android 作为 My Host 优先客户端，账号登录与目标电脑授权分开；网页设备和 Android 安装分别授权后，按同一 Host/thread 身份查看会话。网页已增加可注入的 My Host 适配层，按完整 RuntimeTarget、授权有效期和稳定操作号读写会话；Android 的 `MainActivity` 已接入 My Host provider、安装级身份、公钥、加密授权保存、配对/授权管理页面以及 Agent 读写适配。My Host 真实个人授权接口和茄子出站桥尚未实现；源码、JVM、模拟器和合成 transport 测试不能证明真实连接。实体手机及生产域名也未验收，不能表述为已可用。当前状态见[My Host 对接进度](../acceptance/my-host-phone-integration-20261228.md)。
 
 2026-11-27 F03／F04：原桌面共享目录按最近更新时间合并，投影权威运行状态并防止旧分页/晚到响应覆盖；不从目录授予控制。Android 增加 15 秒前台静默列表刷新，需要新安装生效；iOS 共用 Host 改动，真机结果独立登记。见[专项记录](../acceptance/windows-shared-sidebar-20261127.md)。
 
