@@ -90,5 +90,7 @@ RPC 请求正文：
 - `apps/web/src/my-host-bridge.mjs`：服务端 bridge provider，校验地址、凭据、授权记录、目标四元组和路由白名单。
 - `apps/web/src/my-host.mjs`：将授权记录适配成网页现有设备/会话接口，并提供配对、改名、撤权入口。
 - `apps/web/src/server.mjs`：支持 `config.myHostBridge` 配置；`POST /api/device-pairings/claim`、`POST /api/devices/{id}/rename` 和 `POST /api/devices/{id}/revoke` 只在 provider 明确提供对应能力时开放。
+- `apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt`：在 Android 发送前校验客户端身份、授权有效期、完整目标、白名单路由和原操作号回执。
+- `apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt`：提供授权列表、配对、改名、撤权和 Host RPC 的可替换 transport；`OkHttpMyHostPhoneBridgeTransport` 只接受 HTTPS（本机回环测试才允许 HTTP），关闭重定向和自动写入重试。
 
-当前活动仓中的测试 provider 仍是隔离合成 Host。没有真实 bridge 路由和真实账号返回前，不能把源码、模拟器或隔离联验写成生产可用。
+当前活动仓中的网页测试 provider 和 Android JVM fake transport 仍是隔离合成 Host。没有真实 bridge 路由和真实账号返回前，不能把源码、模拟器或隔离联验写成生产可用。Android 原生授权 UI 仍待 Host phone 路由确定后接入。

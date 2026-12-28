@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { createApp } from '../src/server.mjs';
 import { createMyHostBridge } from '../src/my-host-bridge.mjs';
 import { hashPassword } from '../src/config.mjs';
@@ -15,6 +16,7 @@ const target = () => ({
   workspaceId: randomUUID(),
   runtimeId: 'desktop-runtime',
 });
+const validId = () => randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 
 test('My Host bridge keeps the server token private and forwards only allowlisted routes', async () => {
   const calls = [];
@@ -121,4 +123,137 @@ test('My Host web mode supports per-browser pairing, rename and revoke without l
   devices = await (await request('/api/devices')).json();
   assert.deepEqual(devices.devices, []);
   assert.equal((await request('/api/device-pairings', {})).status, 404);
+});
+
+test('My Host route keeps the full target and rechecks the original operation receipt', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'my-host-route-test-'));
+  const host = target();
+  const threadId = validId();
+  const operationId = validId();
+  const calls = [];
+  let identity;
+  const binding = {
+    ownerId: '',
+    clientId: '',
+    grantId: randomUUID(),
+    name: '电脑 A',
+    authorized: true,
+    expiresAt: Date.now() + 600000,
+    online: true,
+    canControl: true,
+    target: host,
+    capabilities: ['reply', 'events'],
+    request: async (path, body) => {
+      calls.push({ path, body });
+      if (path === '/v1/workspace') {
+        return {
+          hostId: host.hostId,
+          readTarget: host,
+          runtimeConnected: true,
+          capabilities: ['reply', 'events'],
+          projects: [],
+          threads: [{
+            id: threadId,
+            hostId: host.hostId,
+            title: '测试对话',
+            projectId: null,
+            updatedAt: new Date().toISOString(),
+            archived: false,
+            canControl: true,
+            preview: '已有回复',
+          }],
+        };
+      }
+      if (path.startsWith('/v1/history')) {
+        return {
+          hostId: host.hostId,
+          threadId,
+          readTarget: host,
+          messages: [
+            { id: randomUUID(), role: 'user', text: '上一条' },
+            { id: randomUUID(), role: 'assistant', text: '已有回复' },
+          ],
+          runtime: { state: 'idle' },
+        };
+      }
+      if (path.startsWith('/v1/replies?') || path === '/v1/replies') {
+        assert.equal(body.hostId, host.hostId);
+        assert.equal(body.threadId, threadId);
+        assert.equal(body.target.hostId, host.hostId);
+        assert.equal(body.clientMessageId, operationId);
+        return { hostId: host.hostId, threadId, clientMessageId: operationId, state: 'accepted', turnId: 'turn-1' };
+      }
+      if (path.startsWith('/v1/replies/status')) {
+        return {
+          version: 2,
+          hostId: host.hostId,
+          threadId,
+          clientMessageId: operationId,
+          status: 'accepted',
+          target: host,
+          receipt: { hostId: host.hostId, threadId, clientMessageId: operationId, state: 'accepted', turnId: 'turn-1' },
+        };
+      }
+      throw new Error(`unexpected path ${path}`);
+    },
+  };
+  const provider = {
+    async authorized(value) {
+      identity ||= value;
+      binding.ownerId = value.ownerId;
+      binding.clientId = value.clientId;
+      return identity.ownerId === value.ownerId && identity.clientId === value.clientId ? [binding] : [];
+    },
+  };
+  const app = createApp({
+    myHost: provider,
+    database: join(dir, 'web.sqlite'),
+    username: 'admin',
+    passwordHash: hashPassword('test-pass'),
+    agentToken: 'unused',
+    controlsEnabled: true,
+  });
+  const origin = await listenForFetch(app.server);
+  t.after(async () => { await app.close(); await rm(dir, { recursive: true, force: true }); });
+  let cookie, csrf;
+  const request = (path, method = 'GET', data) => fetch(origin + path, {
+    method,
+    headers: {
+      Cookie: cookie,
+      ...(method === 'GET' ? {} : { Origin: origin, 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }),
+    },
+    ...(method === 'GET' ? {} : { body: JSON.stringify(data || {}) }),
+  });
+  const login = await fetch(origin + '/api/login', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'test-pass' }),
+  });
+  assert.equal(login.status, 200);
+  cookie = login.headers.get('set-cookie').split(';')[0];
+  csrf = (await login.json()).csrf;
+  const devices = await (await request('/api/devices')).json();
+  const id = devices.devices[0].id;
+
+  const list = await request(`/api/devices/${id}/threads`);
+  assert.equal(list.status, 200);
+  assert.equal((await list.json()).threads[0].id, threadId);
+
+  const history = await request(`/api/devices/${id}/threads/${threadId}`);
+  assert.equal(history.status, 200);
+  assert.equal((await history.json()).messages.length, 2);
+
+  const sent = await request(`/api/devices/${id}/threads/${threadId}/send`, 'POST', {
+    requestId: operationId,
+    text: '继续',
+    mode: 'auto',
+  });
+  assert.equal(sent.status, 200);
+  assert.equal((await sent.json()).result.turnId, 'turn-1');
+
+  const status = await request(`/api/devices/${id}/commands/${operationId}?threadId=${threadId}`);
+  assert.equal(status.status, 200);
+  assert.equal((await status.json()).result.turnId, 'turn-1');
+  assert.ok(calls.some(call => call.path.startsWith('/v1/replies?')));
+  assert.ok(calls.some(call => call.path.startsWith('/v1/replies/status')));
 });

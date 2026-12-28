@@ -26402,6 +26402,21 @@
       "files": {
         "apps/android/src/androidTest/kotlin/com/agenthub/android/MyHostInteropTest.kt": "a48c766497b2e19487e473deb0fb7788f5c290525562a370f8dff9c5513cf4df"
       }
+    },
+    {
+      "id": "my-host-phone-android-contract-20261228",
+      "baseCommit": "3842c25",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "Add Android My Host contract and bridge client for per-install identity, grant expiry, full runtime target, allowlisted RPC paths, pairing, rename, revoke, and stable operation receipts. This does not claim Android UI, account login, or real Host phone routes.",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "67adf1c85a89e29ac59fef06237a3620622fe3ec36c3248a5124f39ea3e25bd7",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "60a1841974a51d7e0b3a98456653dfcf6eb8ba392043f48cc52889e94ae0bd15",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "f285acec380fe9e949893ae69c616a4e7444170dc04f66c60f5fa8384af761b0"
+      }
     }
   ]
 }
