@@ -8,6 +8,29 @@ const verify = ok => { if (!ok) fail(502, '电脑返回的目标或回执不匹�
 const keys = ['agentId', 'hostId', 'workspaceId', 'runtimeId'];
 const matches = (a, b) => keys.every(k => typeof a?.[k] === 'string' && a[k] && a[k] === b?.[k]);
 const unknown = { state: 'unknown' };
+const lookupStates = new Set(['accepted', 'confirming', 'not-accepted', 'unavailable']);
+const deliveryStates = new Set(['started', 'submitted', 'queued', 'steered', 'accepted', 'completed', 'failed']);
+
+function replyInspection(value, target, hostId, threadId, clientMessageId) {
+  verify(value && typeof value === 'object' && !Array.isArray(value));
+  verify(value.version === 2 && value.hostId === hostId && value.threadId === threadId &&
+    value.clientMessageId === clientMessageId && lookupStates.has(value.status) &&
+    matches(target, value.target) && typeof value.observedAt === 'string' && value.observedAt.length > 0);
+  for (const key of ['evidence', 'capturedTarget', 'fingerprintVersion', 'fingerprint', 'receipt'])
+    verify(Object.prototype.hasOwnProperty.call(value, key));
+  verify(value.evidence === null || (value.evidence && typeof value.evidence === 'object' && !Array.isArray(value.evidence)));
+  verify(value.capturedTarget === null || matches(target, value.capturedTarget));
+  verify(value.fingerprintVersion === null || value.fingerprintVersion === 2);
+  verify(value.fingerprint === null || (typeof value.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(value.fingerprint)));
+  if (value.receipt !== null) {
+    verify(value.receipt && typeof value.receipt === 'object' && !Array.isArray(value.receipt) &&
+      value.receipt.hostId === hostId && value.receipt.threadId === threadId &&
+      value.receipt.clientMessageId === clientMessageId && deliveryStates.has(value.receipt.state) &&
+      Object.prototype.hasOwnProperty.call(value.receipt, 'turnId') &&
+      Object.prototype.hasOwnProperty.call(value.receipt, 'error'));
+  }
+  return value;
+}
 
 // The device ID also partitions the page's pending receipts and cached views.
 // A new binding or a change of runtime must not inherit the old partition.
@@ -156,10 +179,9 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
         const threadId = query.get('threadId');
         if (!validThreadId(threadId)) fail(400, '缺少原会话编号');
         const check = await call('replies/status', { threadId, id: command });
-        verify(check.version === 2 && matches(target, check.target) && check.hostId === hostId &&
-          check.threadId === threadId && check.clientMessageId === command);
+        replyInspection(check, target, hostId, threadId, command);
         if (check.status !== 'accepted') return unknown;
-        verify(check.receipt?.clientMessageId === command);
+        if (!check.receipt) return unknown;
         if (check.receipt.state === 'failed') return { state: 'failed', result: { error: check.receipt.error || '电脑拒绝了这条消息' } };
         if (!['started', 'submitted', 'queued', 'steered', 'accepted', 'completed'].includes(check.receipt.state)) return unknown;
         return { state: 'accepted', result: { delivery: check.receipt.state, turnId: check.receipt.turnId } };

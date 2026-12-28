@@ -91,6 +91,17 @@ RPC 请求正文：
 
 `path` 只能取 Phone 适配层白名单中的 Host 路由；bridge 不接受任意 URL、任意方法名、命令或 Host 凭据。每次转发前重新检查授权、有效期、目标四元组、threadId 和操作号。`/v1/replies`、`/v1/desktop/creations` 的响应必须保留原 `clientMessageId` / `clientOperationId`；Phone 断线后只用原操作号查询 `/v1/replies/status` 或 `/v1/desktop/creation-receipts`，不能换号重放。
 
+### 附件边界
+
+Phone 不能把文件内容塞进上述 JSON RPC，也不能把 Host 凭据或临时 URL 交给浏览器。Host 已有的附件接口约定是原始字节请求，至少包含：
+
+- 请求体：文件原始字节，不使用 Base64；
+- `Content-Type`：文件的实际媒体类型；
+- `X-Content-SHA256`：请求体的 SHA-256 十六进制值；
+- 单文件上限：20 MiB。
+
+Phone bridge 还需要 Host 明确以下绑定后才能开放附件上传、解析和下载：`grantId`、完整 RuntimeTarget、thread/message/creation 归属、文件 ID、大小和摘要、撤权后的拒绝语义，以及网页公网桥和 Android 局域网两条传输路径。当前 `/v1/phone/grants/{grantId}/request` 只有 JSON RPC，客户端对附件操作明确返回未接入，不把 Host 现有本地附件接口误写成 Phone 已可用。
+
 ## Phone 侧实现
 
 - `apps/web/src/my-host-bridge.mjs`：服务端 bridge provider，校验地址、凭据、授权记录、目标四元组和路由白名单。

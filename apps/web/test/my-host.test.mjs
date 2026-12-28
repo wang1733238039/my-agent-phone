@@ -207,7 +207,19 @@ test('My Host route keeps the full target and rechecks the original operation re
           clientMessageId: operationId,
           status: 'accepted',
           target: host,
-          receipt: { hostId: host.hostId, threadId, clientMessageId: operationId, state: 'accepted', turnId: 'turn-1' },
+          observedAt: new Date().toISOString(),
+          evidence: null,
+          capturedTarget: host,
+          fingerprintVersion: null,
+          fingerprint: null,
+          receipt: {
+            hostId: host.hostId,
+            threadId,
+            clientMessageId: operationId,
+            state: 'accepted',
+            turnId: 'turn-1',
+            error: null,
+          },
         };
       }
       throw new Error(`unexpected path ${path}`);

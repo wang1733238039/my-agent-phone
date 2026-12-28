@@ -1,5 +1,6 @@
 package com.agenthub.android
 
+import com.agenthub.core.CodexHttpContract
 import com.agenthub.core.TargetScope
 import org.json.JSONArray
 import org.json.JSONObject
@@ -139,23 +140,24 @@ internal object MyHostPhoneContract {
 
     fun requireReceipt(value: JSONObject, grant: Grant, threadId: String, operationId: String): JSONObject {
         requireActive(grant)
+        require(CodexHttpContract.validate(value.toString(), "replyInspection") == null) {
+            "My Host 原操作检查回执格式无效"
+        }
         require(value.optString("hostId") == grant.target.hostId) { "My Host 回执电脑身份不匹配" }
         require(value.optString("threadId") == threadId) { "My Host 回执会话身份不匹配" }
         require(value.optString("clientMessageId") == operationId) { "My Host 回执操作号不匹配" }
-        value.optJSONObject("target")?.let {
-            require(sameTarget(target(it), grant.target)) { "My Host 回执目标身份不匹配" }
+        require(sameTarget(target(value.getJSONObject("target")), grant.target)) {
+            "My Host 回执目标身份不匹配"
         }
-        val status = value.optString("status")
-        if (status.isNotBlank()) {
-            require(status in lookupStates) { "My Host 查单状态无效" }
-            value.optJSONObject("receipt")?.let { receipt ->
-                require(receipt.optString("hostId") == grant.target.hostId) { "My Host 回执电脑身份不匹配" }
-                require(receipt.optString("threadId") == threadId) { "My Host 回执会话身份不匹配" }
-                require(receipt.optString("clientMessageId") == operationId) { "My Host 回执操作号不匹配" }
-                require(receipt.optString("state") in deliveryStates) { "My Host 回执状态无效" }
-            }
-        } else {
-            require(value.optString("state") in deliveryStates) { "My Host 回执状态无效" }
+        require(value.optString("status") in lookupStates) { "My Host 查单状态无效" }
+        value.optJSONObject("capturedTarget")?.let {
+            require(sameTarget(target(it), grant.target)) { "My Host 捕获目标身份不匹配" }
+        }
+        value.optJSONObject("receipt")?.let { receipt ->
+            require(receipt.optString("hostId") == grant.target.hostId) { "My Host 回执电脑身份不匹配" }
+            require(receipt.optString("threadId") == threadId) { "My Host 回执会话身份不匹配" }
+            require(receipt.optString("clientMessageId") == operationId) { "My Host 回执操作号不匹配" }
+            require(receipt.optString("state") in deliveryStates) { "My Host 回执状态无效" }
         }
         return value
     }

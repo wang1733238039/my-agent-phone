@@ -133,15 +133,54 @@ class MyHostPhoneContractTest {
             .put("clientMessageId", "op-1")
             .put("status", "accepted")
             .put("target", target)
+            .put("observedAt", "2026-12-29T00:00:00.000Z")
+            .put("evidence", JSONObject.NULL)
+            .put("capturedTarget", target)
+            .put("fingerprintVersion", JSONObject.NULL)
+            .put("fingerprint", JSONObject.NULL)
             .put(
                 "receipt",
                 JSONObject()
                     .put("hostId", grant.target.hostId)
                     .put("threadId", "thread-1")
                     .put("clientMessageId", "op-1")
-                    .put("state", "queued"),
+                    .put("state", "queued")
+                    .put("turnId", JSONObject.NULL)
+                    .put("error", JSONObject.NULL),
             )
         assertEquals("accepted", MyHostPhoneContract.requireReceipt(value, grant, "thread-1", "op-1").getString("status"))
+    }
+
+    @Test fun statusLookupRejectsMissingInspectionFieldsOrForeignTarget() {
+        val grant = grant()
+        val incomplete = JSONObject()
+            .put("version", 2)
+            .put("hostId", grant.target.hostId)
+            .put("threadId", "thread-1")
+            .put("clientMessageId", "op-1")
+            .put("status", "accepted")
+            .put("target", target)
+        assertThrows(IllegalArgumentException::class.java) {
+            MyHostPhoneContract.requireReceipt(incomplete, grant, "thread-1", "op-1")
+        }
+
+        val foreignTarget = JSONObject(target.toString()).put("runtimeId", "other-runtime")
+        val foreign = JSONObject()
+            .put("version", 2)
+            .put("hostId", grant.target.hostId)
+            .put("threadId", "thread-1")
+            .put("clientMessageId", "op-1")
+            .put("status", "accepted")
+            .put("target", foreignTarget)
+            .put("observedAt", "2026-12-29T00:00:00.000Z")
+            .put("evidence", JSONObject.NULL)
+            .put("capturedTarget", foreignTarget)
+            .put("fingerprintVersion", JSONObject.NULL)
+            .put("fingerprint", JSONObject.NULL)
+            .put("receipt", JSONObject.NULL)
+        assertThrows(IllegalArgumentException::class.java) {
+            MyHostPhoneContract.requireReceipt(foreign, grant, "thread-1", "op-1")
+        }
     }
 
     @Test fun bridgeClientKeepsGrantIdentityAndOriginalOperationNumbers() = runBlocking {
@@ -171,13 +210,20 @@ class MyHostPhoneContractTest {
                     .put("clientMessageId", "op-1")
                     .put("status", "accepted")
                     .put("target", target)
+                    .put("observedAt", "2026-12-29T00:00:00.000Z")
+                    .put("evidence", JSONObject.NULL)
+                    .put("capturedTarget", target)
+                    .put("fingerprintVersion", JSONObject.NULL)
+                    .put("fingerprint", JSONObject.NULL)
                     .put(
                         "receipt",
                         JSONObject()
                             .put("hostId", "host-1")
                             .put("threadId", "thread-1")
                             .put("clientMessageId", "op-1")
-                            .put("state", "accepted"),
+                            .put("state", "accepted")
+                            .put("turnId", JSONObject.NULL)
+                            .put("error", JSONObject.NULL),
                     ),
             )
         val client = MyHostPhoneBridgeClient(identity, transport)

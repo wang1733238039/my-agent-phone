@@ -26507,6 +26507,21 @@
         "apps/android/src/main/kotlin/com/agenthub/android/MyHostEnterpriseIdentity.kt": "972d2ebee506400a2ec5761b8be99ac9e35c7b596c313e5276c9e337f1be612c",
         "apps/android/src/test/kotlin/com/agenthub/android/MyHostEnterpriseIdentityTest.kt": "bf96bc5359e1886edf6b75c0992ad53327abb5554042305ff03a82d9edca8032"
       }
+    },
+    {
+      "id": "my-host-phone-reply-inspection-http-fixture-20261229",
+      "baseCommit": "01770da",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "Require complete replyInspection v2 target and receipt validation on Android and cover the same boundary with a real HTTP bridge fixture; this remains client-side contract verification and does not claim real My Host routes.",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "2e3fd19ca8bb1d5837573749699c48bc3c89f0418a39028e1fab22917775900a",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "a6351babd2376ef4b18c1f003c4e402c0f5e79c5da150b7d484d891dce108107",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "391351ea776743c9775642572c09829dd3fe15302ab94fd64054820fd485524c"
+      }
     }
   ]
 }

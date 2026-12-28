@@ -362,14 +362,16 @@ class MyHostPhoneAgentClient internal constructor(
             }
         }
 
-    override suspend fun replyDeliveryStatus(client: MobileClient, threadId: String, operationId: String): JSONObject =
-        rpc(client, "/v1/replies/status", JSONObject().put("threadId", threadId).put("id", operationId)).also {
-            require(it.optString("hostId") == client.id &&
-                it.optString("threadId") == threadId &&
-                it.optString("clientMessageId") == operationId) {
-                "My Host 原操作号检查目标不匹配"
-            }
-        }
+    override suspend fun replyDeliveryStatus(client: MobileClient, threadId: String, operationId: String): JSONObject {
+        require(threadId.isNotBlank() && operationId.isNotBlank()) { "原操作号检查参数无效" }
+        val grant = commandGrant(client)
+        val value = bridge.rpc(
+            grant,
+            "/v1/replies/status",
+            targetQuery(client, JSONObject().put("threadId", threadId).put("id", operationId)),
+        )
+        return MyHostPhoneContract.requireReceipt(value, grant, threadId, operationId)
+    }
 
     override suspend fun createThread(client: MobileClient, projectId: String?, operationId: String): MobileThread {
         val body = JSONObject()
