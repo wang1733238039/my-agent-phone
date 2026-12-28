@@ -6,7 +6,7 @@
 
 网络和凭据必须按入口分开：手机网页服务使用服务端专用 bridge token，电脑通过主动出站连接接入公网 bridge；Android 在局域网时应直接走 Host 的局域网入口。Android 需要由 My Host 账号会话签发、绑定到该安装实例的客户端凭据。它不能复用网页服务端专用 bridge token。Android 原型目前仍把临时手填凭据发给中心 `/v1/phone/*` 路由，因此只用于接口联调，尚未符合这条生产边界。My Host 已有企业身份登录/签名源码，但尚未提供 Phone 所需的正式账号会话绑定、Phone 授权或 Android 局域网发现/授权接口。
 
-现有 Codex 私有局域网入口不能直接冒充这条 Phone 路径：`GET /host` 只返回发现描述；桌面运行时的 `POST /connection/claim` 仍要求 Bearer Host Key，成功后签发的是绑定 `{target, publicKey, token, revoked}` 的设备票据。它没有 `ownerId/clientId/grantId/expiresAt`，也不执行 Phone 账号授权、电脑配对码确认或 Phone grant 撤权。因此 Phone 适配层不会把 Host Key、现有设备票据或 `peerDeviceId` 转成手机授权；Host 需要单独冻结 Phone LAN claim/route，或者明确由 Phone 服务签发可验证的局域网授权。
+现有 Codex 私有局域网入口不能直接冒充这条 Phone 路径：`GET /host` 只返回发现描述；`POST /connection/claim` 成功后签发的是绑定 `{target, publicKey, token, revoked}` 的设备票据。当前 Host `HEAD 415459f` 的实现没有可供 Phone 依赖的 Host Key 检查；Host 工作树里的未提交修改才补了桌面模式 Host Key 校验，未提交或未部署的修改不能当作安全契约。无论哪种实现，它都没有 `ownerId/clientId/grantId/expiresAt`，也不执行 Phone 账号授权、电脑配对码确认或 Phone grant 撤权。因此 Phone 适配层不会把 Host Key、现有设备票据或 `peerDeviceId` 转成手机授权；Host 需要单独冻结 Phone LAN claim/route，或者明确由 Phone 服务签发可验证的局域网授权。
 
 ## 授权模型
 

@@ -24,7 +24,7 @@
 | 发送只执行一次 | 客户端保留 `clientMessageId/clientOperationId`，未知结果只查原回执；网页和 Android 均有测试 | 已完成客户端边界 |
 | 回执必须绑定原目标和原操作号 | `replyInspection v2` 严格校验完整目标、观察字段、捕获目标、指纹字段和嵌套 receipt | 已完成客户端边界 |
 | 附件传输不越过授权边界 | 契约记录原始字节、`Content-Type`、`X-Content-SHA256`、20 MiB 限制；Phone 附件继续拒绝 | 契约完成，功能未开放 |
-| Android 局域网 Phone 入口 | Host 现有 `/host`、`/connection/claim` 仍是设备票路径，不能替代 Phone grant；专用 LAN Phone 入口未实现 | 未完成 |
+| Android 局域网 Phone 入口 | Host 现有 `/host`、`/connection/claim` 仍是设备票路径，不能替代 Phone grant；当前 `HEAD 415459f` 的 Host Key 检查也不能作为 Phone 安全契约，专用 LAN Phone 入口未实现 | 未完成 |
 | 网页电脑主动出站业务桥 | 未发现 `codex.qieziai.vip` HTTPS/WSS 业务桥实现 | 未完成 |
 | Phone 专用授权接口 | Host 尚未实现 `GET /v1/phone/authorizations`、`POST /v1/phone/pairing/claim`、改名/撤权和 grant RPC | 未完成 |
 | 真实账号、电脑、Android 真机和公网域名端到端 | 当前只有本地契约、loopback fixture、API 35 模拟器和合成 transport | 未验收 |

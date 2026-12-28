@@ -21,8 +21,8 @@
 
 ## Host 子对话核对结果
 
-- 已有 `POST /connection/claim` 以及 `/v1/workspace`、`/v1/history`、`/v1/events`、`/v1/replies`、`/v1/replies/status`、`/v1/receipts`、`/v1/desktop/*` 等本地路由；使用 Bearer 设备凭据，带浏览器 `Origin` 的请求返回 403。
-- 现有设备领票返回的是 `target/publicKey/token/revoked` 绑定，不是 Phone 需要的 `ownerId/clientId/grantId/expiresAt` 独立授权。
+- 已有 `POST /connection/claim` 以及 `/v1/workspace`、`/v1/history`、`/v1/events`、`/v1/replies`、`/v1/replies/status`、`/v1/receipts`、`/v1/desktop/*` 等本地路由；使用 Bearer 设备凭据，带浏览器 `Origin` 的请求返回 403。当前 Host `HEAD 415459f` 没有可供 Phone 依赖的 Host Key 检查；工作树未提交修改才补了桌面模式检查，不能当作已部署契约。
+- 现有设备领票返回的是 `target/publicKey/token/revoked` 绑定，不是 Phone 需要的 `ownerId/clientId/grantId/expiresAt` 独立授权；Phone 不依赖当前未冻结的 Host Key 行为来补足这层授权。
 - Host 企业 identity 源码已有 `/v1/auth/dev|trial|start|exchange|activate` 与 `/v1/identity/me|create|invite|join|pair|accept|peers|unpair|revoke-*`，并要求 Bearer 会话加 `x-myhost-time`、`x-myhost-nonce`、`x-myhost-signature` 的 Ed25519 请求签名；本轮已运行 Host 官方本地 HTTP identity 测试，但没有连接部署中的真实服务。
 - 企业 grant 只绑定组织、两个设备、项目、会话和可选任务，不含完整 `agentId/hostId/workspaceId/runtimeId`，也不能作为 Phone 的电脑列表或通用 `/v1/*` 代理授权。
 - `/v1/phone/authorizations`、`/v1/phone/pairing/claim`、`/v1/phone/authorizations/{grantId}`、`/v1/phone/grants/{grantId}/request` 和电脑主动连接茄子业务桥均未实现，当前不能直接进行真实 Phone bridge 联调。
