@@ -8,6 +8,8 @@
 
 现有 Codex 私有局域网入口不能直接冒充这条 Phone 路径：`GET /host` 只返回发现描述；`POST /connection/claim` 成功后签发的是绑定 `{target, publicKey, token, revoked}` 的设备票据。当前 Host `HEAD 415459f` 的实现没有可供 Phone 依赖的 Host Key 检查；Host 工作树里的未提交修改才补了桌面模式 Host Key 校验，未提交或未部署的修改不能当作安全契约。无论哪种实现，它都没有 `ownerId/clientId/grantId/expiresAt`，也不执行 Phone 账号授权、电脑配对码确认或 Phone grant 撤权。因此 Phone 适配层不会把 Host Key、现有设备票据或 `peerDeviceId` 转成手机授权；Host 需要单独冻结 Phone LAN claim/route，或者明确由 Phone 服务签发可验证的局域网授权。
 
+当前 LAN claim 的 `publicKey` 是 X25519 设备公钥；Android Phone 原型保存的安装公钥是 Android Keystore 的 EC 公钥。两者算法和授权语义都没有被 Host 冻结为同一身份，Phone 不把原型公钥直接拿去调用 LAN claim，也不把 LAN 设备票据投影成 Phone grant。
+
 ## 授权模型
 
 登录账号只证明 `ownerId`，不授予任何电脑权限。每个客户端都必须有自己的 `clientId`：
