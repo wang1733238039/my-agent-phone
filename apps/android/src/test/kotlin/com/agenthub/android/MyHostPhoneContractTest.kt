@@ -1,5 +1,6 @@
 package com.agenthub.android
 
+import com.agenthub.core.TargetScope
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -122,6 +123,29 @@ class MyHostPhoneContractTest {
                 System.currentTimeMillis(),
             )
         }
+    }
+
+    @Test fun grantStoreRejectsTwoTargetsForOneComputerInsteadOfOverwritingOne() {
+        val first = grant()
+        val second = first.copy(
+            grantId = "grant-2",
+            target = TargetScope(
+                first.target.agentId,
+                first.target.accountAuthority,
+                first.target.accountSubject,
+                first.target.hostId,
+                first.target.workspaceId,
+                "another-runtime",
+            ),
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            MyHostPhoneGrantStore().replace(listOf(first, second))
+        }
+        val store = MyHostPhoneGrantStore()
+        store.put(first)
+        assertThrows(IllegalArgumentException::class.java) { store.put(second) }
+        assertEquals(listOf(first), store.snapshot())
     }
 
     @Test fun statusLookupAcceptsTheHostV2EnvelopeAndChecksNestedReceipt() {

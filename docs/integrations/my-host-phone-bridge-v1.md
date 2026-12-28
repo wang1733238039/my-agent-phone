@@ -1,6 +1,6 @@
 # My Host ↔ My Agent Phone 接入契约 v1
 
-更新日期：2026-12-28
+更新日期：2026-12-29
 
 这份文档定义 Phone 对 My Host 的**待实现服务端契约**和当前客户端适配边界。My Host 已有企业身份、设备会话和企业设备配对源码，但尚未实现下列 `/v1/phone/*` 路由、完整 Phone 授权模型或电脑到茄子 HTTPS/WSS 的业务桥，不能据此配置生产接入。最新 Host 主线核对记录见 `E:\CodexProjects\ChatGPT\host项目\evidence\MAP-HOST-01\phone-contract-followup-20261229.md`，当前源码基线为 `415459f818636b2f86b9f1f7dc0572ed878444f3`。企业身份的可复用范围与限制另见 `docs/integrations/my-host-enterprise-identity-evaluation.md`。它不改变电脑 Host 的本地 `/v1/*` 路由，也不把 Host 主令牌交给浏览器或 Android。
 
@@ -117,4 +117,4 @@ Phone bridge 还需要 Host 明确以下绑定后才能开放附件上传、解�
 
 Phone 适配层允许的 Host 业务路径包括 workspace、history、search-history、events、models、usage、replies、receipts、reply status、threads、桌面创建及创建附件、open、stop、队列、审批、附件资源、语音和 workspace 管理。白名单只表示客户端适配层允许提出转发请求，不表示 My Host 已实现这些接口。
 
-当前活动仓中的网页测试 provider、Android JVM fake transport 和 enterprise identity transport 仍是隔离合成 Host。Android 27 项 JVM 测试（含 My Host 契约/bridge/adapter 与 enterprise identity 签名测试）通过，网页 121 项测试通过；这些结果只证明本地适配边界。没有真实 bridge 路由和真实账号返回前，不能把源码、模拟器或隔离联验写成生产可用。Android 原生授权 UI 已接入，但须先由 My Host 明确并实现账号会话、局域网直连及网页公网 bridge 三条接口边界，才能做真实配对。
+当前活动仓中的网页测试 provider、Android JVM fake transport 和 enterprise identity transport 仍是隔离合成 Host。2026-12-29 复核时，网页测试 122/122 通过，Android JVM 测试 29/29 通过；后者含新增的同一 `hostId` 多目标授权冲突拒绝用例。这些结果只证明本地适配边界。没有真实 bridge 路由和真实账号返回前，不能把源码、模拟器或隔离联验写成生产可用。Android 原生授权 UI 已接入，但须先由 My Host 明确并实现账号会话、局域网直连及网页公网 bridge 三条接口边界，才能做真实配对。

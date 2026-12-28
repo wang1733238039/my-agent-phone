@@ -64,6 +64,9 @@ internal class MyHostPhoneGrantStore(
 
     @Synchronized
     fun replace(values: List<MyHostPhoneContract.Grant>) {
+        require(values.map { it.target.hostId }.toSet().size == values.size) {
+            "同一电脑返回了多条 My Host 授权，当前客户端无法安全区分完整运行目标"
+        }
         grants.clear()
         values.forEach { grants[it.target.hostId] = it }
         persist()
@@ -71,6 +74,10 @@ internal class MyHostPhoneGrantStore(
 
     @Synchronized
     fun put(value: MyHostPhoneContract.Grant) {
+        val current = grants[value.target.hostId]
+        require(current == null || MyHostPhoneContract.sameTarget(current.target, value.target)) {
+            "同一电脑的 My Host 运行目标已变化，请先刷新授权"
+        }
         grants[value.target.hostId] = value
         persist()
     }
