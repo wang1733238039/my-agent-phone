@@ -1,5 +1,7 @@
 # My Host 手机网页与 Android 对接进度（2026-12-28）
 
+按目标逐项核对的审计表见 [`my-host-phone-completion-audit.md`](my-host-phone-completion-audit.md)。
+
 ## 目标与已确认规则
 
 - 手机网页与 Android 是本轮最高优先级；iOS 保留现状。
