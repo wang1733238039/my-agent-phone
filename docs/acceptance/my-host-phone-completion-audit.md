@@ -56,6 +56,7 @@
 
 - 本轮开始核查时 Phone 活动仓基线为 `89935ec471557593ff67f4e9b17b7c04412395f9`；Android 授权冲突保护和本续核记录已随 `42ebcd29d94fb5bf24a2c8a3e57ca7d68b12394d` 提交并推送。
 - My Host 规范源码 HEAD 仍为 `415459f818636b2f86b9f1f7dc0572ed878444f3`。主开发窗口已在该仓工作树中开始 Phone 授权实现，但变更尚未提交；不能把这些中间修改当成稳定契约、可联调版本或已部署服务。
+- 对 My Host 当前未提交草稿的只读审查发现，Host HTTP 外层只接受 `Bearer` Host/device 凭据，Phone grant 处理器的 RPC 却要求 `Authorization: Phone <grantSecret>`；请求会先被外层认证拒绝。其授权列表、claim 和改名字段也与当前 Phone 客户端 wire schema 不同。该问题已发回 Host 主开发窗口，待其修正并通过真实 HTTP middleware 测试。
 - 对 `https://codex.qieziai.vip/v1/phone/authorizations` 和一个随机不存在的 `/v1` 路径做匿名 GET，两者都返回相同的 `401 {"error":"请先登录"}`。这只能证明请求到达登录保护层，不能据此判定 Phone 路由存在或不存在。当前没有登录态和正式客户端凭据，未进行授权请求。
 - 本机 `127.0.0.1:8788/host` 连接被拒绝；当前没有本机运行中的 Host 可供真实联调。
 - 网页测试 `122/122` 通过，`pnpm typecheck` 通过。Android 新增“同一 hostId 的不同 RuntimeTarget 不得静默覆盖授权”回归用例；在 `M:` 短路径下重新执行完整 `:android:testDebugUnitTest`，`29/29` 通过。常规长路径下测试发现器无法执行部分类，因此不把该次结果计为测试失败，也不使用它作为验收证据。
