@@ -210,10 +210,9 @@ async function stdioChild() {
         setTimeout(() => send(value), 900);
         return;
       }
-      if (mode === 'budget') {
-        setTimeout(() => send(value), 180);
-        return;
-      }
+      // Let the original owner deadline expire; a reply timer can race a
+      // descheduled owner and make this test depend on CI load.
+      if (mode === 'budget') return;
       if (mode === 'cold-shared-budget') {
         // Publish the real cold prefix immediately. The next frame stays pending
         // until the original owner budget closes it; no timer races the prefix.
@@ -259,7 +258,7 @@ async function transportOwner() {
   const started = performance.now();
   const originalNow = Date.now;
   const originalWait = Atomics.wait;
-  const sharedBudget = workerData.mode === 'cold-shared-budget';
+  const sharedBudget = workerData.mode === 'cold-shared-budget' || workerData.mode === 'budget';
   const nowDescriptor = Object.getOwnPropertyDescriptor(performance, 'now');
   const originalPerformanceNow = performance.now;
   const clockNow = () => Reflect.apply(originalPerformanceNow, performance, []);
@@ -307,11 +306,12 @@ async function transportOwner() {
   try {
     backend.budget(1800);
     if (sharedBudget) {
-      backend.budget(300);
+      const milliseconds = workerData.mode === 'cold-shared-budget' ? 300 : 1800;
+      if (workerData.mode === 'cold-shared-budget') backend.budget(milliseconds);
       timing.phaseBudget = {
-        milliseconds: 300,
+        milliseconds,
         startedAt: observedNow,
-        deadlineAt: observedNow + 300,
+        deadlineAt: observedNow + milliseconds,
       };
     }
     if (workerData.mode === 'clock-forward') Date.now = () => originalNow() + 60_000;
@@ -321,7 +321,8 @@ async function transportOwner() {
       Date.now = () => originalNow() - 60_000;
     }
     if (workerData.mode === 'budget')
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1680);
+      // Leave 400 ms for dispatch, still shorter than the 750 ms native timeout.
+      originalWait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1400);
     if (workerData.mode === 'closed') backend.close();
     const items = Array.from({ length: workerData.itemCount }, (_, index) =>
       index % 2 === 0 ? { path: root, maximum: 0 } : { path: root + '\\one.txt', maximum: 4 },

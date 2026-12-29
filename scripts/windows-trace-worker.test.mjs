@@ -945,8 +945,15 @@ for (const mode of [
         '750ms is for the entire batch, not each item; ' + observation,
       );
     }
-    if (mode === 'budget')
+    if (mode === 'budget') {
+      const { phaseBudget, waits } = result.answer.timing;
+      assert.equal(phaseBudget.milliseconds, 1800);
+      assert.equal(waits.length, 1);
+      assert.equal(waits[0].status, 'timed-out');
+      assert.equal(waits[0].timeout, phaseBudget.deadlineAt - waits[0].timeoutComputedAt);
+      assert(waits[0].timeout > 0 && waits[0].timeout < 750);
       assert(result.answer.elapsed < 2200, 'Batch consumes the existing whole-read deadline');
+    }
   });
 
 test(

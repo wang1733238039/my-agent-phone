@@ -26746,6 +26746,18 @@
       "files": {
         "scripts/shared-runtime-smoke.mjs": "7eff765a218de9d0adb6087e2ff3c797242dfd18d7a5828fa7985b571afc0707"
       }
+    },
+    {
+      "id": "trace-owner-budget-observation-20261229",
+      "baseCommit": "6f8beb5",
+      "features": [
+        "F69"
+      ],
+      "summary": "旧 Worker 批量读取回归使用未回复的模拟请求，核对实际等待值等于原截止时间剩余量。保留仅一次请求、超时失败、退出与总耗时上限，不修改生产代码。",
+      "files": {
+        "scripts/fixtures/windows-trace-batch.mjs": "f1ce69e7d4dd80badce5c6bd81d18b9904cb2d0b25f1952eca6fdc6c4b209ce5",
+        "scripts/windows-trace-worker.test.mjs": "6005004eba53e0ee12b4ef9f66a27fcae143796c1039f72cf9e6b15503d55dd8"
+      }
     }
   ]
 }
