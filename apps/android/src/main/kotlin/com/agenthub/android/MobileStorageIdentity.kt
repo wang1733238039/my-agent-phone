@@ -72,8 +72,16 @@ class MobileStorageIdentity(val legacyTarget: TargetScope?, keys: List<String>, 
     }
 }
 
-internal fun MobileClient.cacheKey(thread: String?, project: String? = null): String =
-    storageIdentity?.key(this, thread, project) ?: nativeRuntimeKeys.value(id, scope, thread, project)
+internal fun MobileClient.cacheKey(thread: String?, project: String? = null): String {
+    // A Phone grant may not read drafts or resume commands from a former
+    // authorization (or a desktop connection to the very same machine).
+    if (mode == "my-host-phone") {
+        val grant = readerId.orEmpty()
+        return "phone-v1:${grant.length}:$grant:" + nativeRuntimeKeys.value(id, scope, thread, project)
+    }
+    return storageIdentity?.key(this, thread, project) ?: nativeRuntimeKeys.value(id, scope, thread, project)
+}
 
 internal fun MobileClient.operationTargets(thread: String?): List<String> =
-    (listOf(cacheKey(thread)) + storageIdentity?.choices(this, thread, null).orEmpty()).distinct()
+    if (mode == "my-host-phone") listOf(cacheKey(thread))
+    else (listOf(cacheKey(thread)) + storageIdentity?.choices(this, thread, null).orEmpty()).distinct()

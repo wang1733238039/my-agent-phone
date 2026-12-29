@@ -223,7 +223,16 @@ export class Accounts {
     this.db.exec('BEGIN IMMEDIATE');
     try {
       this.db.prepare("UPDATE accounts SET status='deleted',password_hash=NULL,updated_at=? WHERE id=?").run(Date.now(), id);
-      for (const table of ['sessions', 'pairings', 'threads', 'details', 'commands', 'device_meta', 'devices']) {
+      for (const table of [
+        'sessions',
+        'pairings',
+        'threads',
+        'details',
+        'commands',
+        'device_meta',
+        'devices',
+        'my_host_grant_secrets',
+      ]) {
         this.db.prepare(`DELETE FROM ${table} WHERE owner_id=?`).run(id);
       }
       this.audit(actor, id, 'account.delete'); this.db.exec('COMMIT');

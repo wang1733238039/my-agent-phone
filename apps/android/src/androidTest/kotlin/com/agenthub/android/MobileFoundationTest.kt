@@ -70,9 +70,18 @@ class MobileFoundationTest {
         ui.onNodeWithTag("settings-add-client").performScrollTo().performClick()
         ui.onNodeWithTag("agent-provider-my-host-phone").performClick()
         ui.onNodeWithTag("my-host-phone-page").assertExists()
-        ui.onNodeWithTag("my-host-owner-id").assertExists()
-        ui.onNodeWithTag("my-host-pair").assertIsNotEnabled()
-        ui.onNodeWithText("My Host 个人登录接口、Android 局域网直连和茄子公网业务桥尚未上线。", substring = true).assertExists()
+        ui.onNodeWithTag("my-host-phone-direct-url").assertExists()
+        ui.onNodeWithTag("my-host-phone-direct-code").assertExists()
+        ui.onNodeWithTag("my-host-phone-direct-pair").assertIsNotEnabled()
+        ui.onNodeWithText("请在电脑上为 Android 确认一次性配对码", substring = true).assertExists()
+        ui.onNodeWithText("账号登录和电脑授权分开", substring = true).assertExists()
+        ui.onNodeWithTag("my-host-bridge-token").assertDoesNotExist()
+        ui.onNodeWithTag("my-host-phone-direct-url").performTextInput("https://192.168.1.20")
+        ui.onNodeWithTag("my-host-phone-direct-pair").assertIsNotEnabled()
+        ui.onNodeWithTag("my-host-phone-direct-code").performTextInput("EXAMPLE")
+        ui.onNodeWithTag("my-host-phone-direct-pair").assertIsEnabled()
+        ui.onNodeWithTag("my-host-phone-direct-url").performTextReplacement("https://192.168.1.21")
+        ui.onNodeWithTag("my-host-phone-direct-pair").assertIsNotEnabled()
     }
 
     @Test fun sharedSendStopAndResumeReachNativeControls() {

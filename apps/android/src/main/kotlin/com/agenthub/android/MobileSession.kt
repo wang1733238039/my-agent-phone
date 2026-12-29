@@ -20,9 +20,10 @@ data class MobileClient(val id: String, val name: String, val scope: TargetScope
     val connectionPhase: ConnectionPhase = ConnectionPhase.CONNECTING,
     val agentConnection: AgentConnection? = null,
     val storageIdentity: MobileStorageIdentity? = null,
-    val migrationEasyWork: MigratedEasyWorkConnection? = null) {
-    val isConnecting get() = migrationEasyWork==null && !isDemo && !online && connectionPhase != ConnectionPhase.FAILED
-    val connectionLabel get() = if(migrationEasyWork!=null) NativeMigrationEasyWorkGate.STATUS else if(online) "已连接" else if(isDemo) "离线 · 查看缓存" else when(connectionPhase) {
+    val migrationEasyWork: MigratedEasyWorkConnection? = null,
+    val phonePairOnly: Boolean = false) {
+    val isConnecting get() = !phonePairOnly && migrationEasyWork==null && !isDemo && !online && connectionPhase != ConnectionPhase.FAILED
+    val connectionLabel get() = if(phonePairOnly) "已配对 · 暂不可读取" else if(migrationEasyWork!=null) NativeMigrationEasyWorkGate.STATUS else if(online) "已连接" else if(isDemo) "离线 · 查看缓存" else when(connectionPhase) {
         ConnectionPhase.CONNECTING -> "正在连接…"
         ConnectionPhase.WAITING -> "正在重新连接…"
         ConnectionPhase.FAILED -> "连接未完成 · 查看缓存"
@@ -329,18 +330,34 @@ class MobileSession(
     internal fun myHostConfig() = myHostRuntime?.currentConfig()
     internal fun myHostGrantSnapshot(): List<MyHostPhoneContract.Grant> = myHostRuntime?.grants?.snapshot().orEmpty()
 
+    private fun restorablePhoneClient(client: MobileClient): Boolean {
+        if (client.mode != "my-host-phone") return true
+        val runtime = myHostRuntime ?: return false
+        val config = runtime.currentConfig() ?: return false
+        val grant = runtime.grants.get(client.id) ?: return false
+        if (grant.grantId != client.readerId || !MyHostPhoneContract.sameTarget(grant.target, client.scope ?: return false)) return false
+        val credential = runtime.grants.credential(client.id)
+        return if (credential != null) client.endpoint == credential.origin
+        else config.bridgeToken.isNotBlank() && grant.ownerId == config.ownerId && grant.clientId == config.clientId
+    }
+
     internal fun restoreMyHostGrantClients() {
         val runtime = myHostRuntime ?: return
         val config = runtime.currentConfig() ?: return
-        val endpoint = config.bridgeUrl
         runtime.grants.snapshot().forEach { grant ->
-            if (grant.ownerId == config.ownerId && grant.clientId == config.clientId) {
+            val directCredential = runtime.grants.credential(grant.target.hostId)
+                ?.takeIf { it.grantId == grant.grantId }
+            if (realClients.any { it.id == grant.target.hostId && it.mode != "my-host-phone" }) return@forEach
+            if (directCredential != null ||
+                (config.bridgeToken.isNotBlank() && grant.ownerId == config.ownerId && grant.clientId == config.clientId)
+            ) {
                 replaceClient(
                     MobileClient(
                         id = grant.target.hostId,
                         name = grant.name,
                         scope = grant.target,
-                        endpoint = endpoint,
+                        endpoint = directCredential?.origin ?: config.bridgeUrl,
+                        phonePairOnly = directCredential != null && "workspace.read" !in grant.capabilities,
                         online = grant.online,
                         mode = "my-host-phone",
                         requiresReadTarget = true,
@@ -395,6 +412,48 @@ class MobileSession(
         return client
     }
 
+    /**
+     * Direct LAN Phone grant flow. The Host supplies owner, client and the
+     * complete target in the claim response; the Android UI only supplies the
+     * local HTTPS origin and the one-time code.
+     */
+    internal suspend fun pairMyHostPhoneDirect(
+        bridgeUrl: String,
+        code: String,
+    ): MobileClient {
+        val currentStorage = storage ?: error("My Host 手机授权需要可写的本地存储")
+        val runtime = myHostRuntime ?: MyHostPhoneRuntime.from(currentStorage).also { myHostRuntime = it }
+        val previous = runtime.currentConfig()
+        val previousGrants = runtime.grants.snapshot()
+        val grant = try {
+            runtime.claimDirect(bridgeUrl, code) { hostId ->
+                require(realClients.none { it.id == hostId && it.mode != "my-host-phone" }) {
+                    "此电脑已通过其他方式连接，原连接已保留"
+                }
+            }
+        } catch (failure: Throwable) {
+            runtime.restore(previous, previousGrants)
+            configureMyHostPhone(runtime)
+            throw failure
+        }
+        configureMyHostPhone(runtime)
+        val client = MobileClient(
+            id = grant.target.hostId,
+            name = grant.name,
+            scope = grant.target,
+            endpoint = runtime.grants.credential(grant.target.hostId)?.origin,
+            phonePairOnly = "workspace.read" !in grant.capabilities,
+            online = grant.online,
+            mode = "my-host-phone",
+            requiresReadTarget = true,
+            readerId = grant.grantId,
+        )
+        replaceClient(client)
+        select(client)
+        persistMetadata()
+        return client
+    }
+
     internal suspend fun refreshMyHostPhoneAuthorizations(): List<MyHostPhoneContract.Grant> {
         val runtime = myHostRuntime ?: return emptyList()
         val values = runtime.refresh()
@@ -425,6 +484,12 @@ class MobileSession(
 
     internal suspend fun renameMyHostPhone(client: MobileClient, name: String) {
         val runtime = myHostRuntime ?: error("My Host 手机授权尚未配置")
+        if (runtime.grants.credential(client.id) != null) {
+            runtime.grants.rename(client.id, name)
+            replaceClient(client.copy(name = name.trim()))
+            persistMetadata()
+            return
+        }
         val agent = runtime.agent() ?: error("请先配置 My Host 账号和连接地址")
         agent.rename(client, name)
         replaceClient(client.copy(name = name.trim()))
@@ -433,6 +498,11 @@ class MobileSession(
 
     internal suspend fun revokeMyHostPhone(client: MobileClient) {
         val runtime = myHostRuntime ?: error("My Host 手机授权尚未配置")
+        if (runtime.grants.credential(client.id) != null) {
+            runtime.grants.remove(client.id)
+            removeClient(client.id)
+            return
+        }
         val agent = runtime.agent() ?: error("请先配置 My Host 账号和连接地址")
         agent.revoke(client)
         removeClient(client.id)
@@ -1871,6 +1941,10 @@ class MobileSession(
     }
     fun refresh(more: Boolean = false, userInitiated: Boolean = false, background: Boolean = false) {
         val client = selectedClient
+        if (client.phonePairOnly) {
+            if (userInitiated) error = "已配对，暂时无法读取电脑上的项目和对话。"
+            return
+        }
         if(client.migrationEasyWork!=null) {if(userInitiated)error=NativeMigrationEasyWorkGate.MESSAGE;return}
         val reading=loadingTargets[clientKey]?.let { it.navigation==clientNavigationRevision && it.connectionRevision==(revisions[client.id] ?: 0)&&it.managementRevision==(workspaceManagementRevisions[clientKey] ?: 0) }==true
         if (!localReady || client.isDemo || !hasClient || reading || incomingEasyWorkLink!=null) return
@@ -1924,6 +1998,7 @@ class MobileSession(
         if(!transient&&displayError) readError(failure,fallback="读取失败，保留缓存")
     }
     fun loadHistory(more: Boolean = false, userInitiated: Boolean = false): Job? {
+        if (selectedClient.phonePairOnly) return null
         val acceptanceTiming=NativeReadAcceptanceTiming.capture()
         val client = selectedClient; val thread = selectedThread; val key = targetKey
         if(client.migrationEasyWork!=null)return null
@@ -2709,7 +2784,7 @@ class MobileSession(
     private fun replaceClient(client: MobileClient): MobileClient {
         val index = realClients.indexOfFirst { it.id == client.id }
         val prior=realClients.getOrNull(index)
-        val remembered=if(client.storageIdentity==null && prior?.storageIdentity!=null && sameScope(client.scope,prior.scope)) client.copy(storageIdentity=prior.storageIdentity) else client
+        val remembered=if(client.mode!="my-host-phone" && client.storageIdentity==null && prior?.storageIdentity!=null && sameScope(client.scope,prior.scope)) client.copy(storageIdentity=prior.storageIdentity) else client
         if (index < 0) realClients.add(remembered) else realClients[index] = remembered
         if (selectedClient.id == client.id) { selectedClient = remembered;synchronizeReadingPresentation() }
         chatNotifications?.updateComputers(realClients.toList());chatNotifications?.reconcile()
@@ -3170,7 +3245,11 @@ class MobileSession(
                     if (json != null) {
                         require(json.getInt("version") == 1)
                         val storageKeys=listOf("drafts","draftVersions","draftFiles","attachmentImportGenerations","selectedThreads","newProjects","generation","generationPreferences","replyModes","dismissedReceiptFailures","expanded","sidebar","workspaces").flatMap { field -> json.optJSONObject(field)?.keys()?.asSequence()?.toList().orEmpty() }.distinct()
-                        realClients.clear(); realClients.addAll(json.getJSONArray("clients").objects().map(::decodeClient).map { it.copy(online = false, storageIdentity=it.storageIdentity?.withKeys(storageKeys)) })
+                        // Phone clients are restored only from their current encrypted grants.
+                        realClients.clear(); realClients.addAll(json.getJSONArray("clients").objects().map(::decodeClient)
+                            .filter(::restorablePhoneClient)
+                            .map { it.copy(online = false, storageIdentity=it.storageIdentity?.withKeys(storageKeys),
+                                phonePairOnly = it.mode == "my-host-phone" && myHostRuntime?.grants?.credential(it.id) != null) })
                         appearance = json.getString("appearance");language=NativeAppLanguage.from(json.optString("language","system")).value; demo = json.getBoolean("demo")
                         json.getJSONObject("drafts").let { v -> v.keys().forEach { drafts[it] = v.getString(it) } }
                         json.optJSONObject("draftVersions")?.let { v -> v.keys().forEach { draftVersions[it]=v.getString(it) } }

@@ -126,12 +126,7 @@ if (phase === 'A3' && Number(report.api) < 28 && !realReadPath) {
 call('install', '-r', '-t', apk);
 call('install', '-r', '-t', tests);
 // Evidence must come from this execution, never an earlier package's leftover PNGs.
-call(
-  'shell',
-  'rm',
-  '-rf',
-  '/sdcard/Android/data/' + applicationId + '/files/acceptance/' + phase,
-);
+call('shell', 'rm', '-rf', '/sdcard/Android/data/' + applicationId + '/files/acceptance/' + phase);
 const animations = new Map(
   ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'].map((key) => [
     key,

@@ -26522,6 +26522,136 @@
         "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "a6351babd2376ef4b18c1f003c4e402c0f5e79c5da150b7d484d891dce108107",
         "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "391351ea776743c9775642572c09829dd3fe15302ab94fd64054820fd485524c"
       }
+    },
+    {
+      "id": "my-host-phone-grant-channel-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "校正 Host Phone claim 与原号回执映射，增加 Web/Android grant channel、Android 本机 HTTP transport 与离线 interop runner；不代表正式账号绑定、Android LAN、茄子公网 bridge 或真机验收。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "0deef65a2704465f966ab5004a5d48667b7e2e775492f68813e63def03398c79",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "45155cea99285b15350f19c5608ea27cd5e3aa994b810cead9a483e7b1a0b4b6",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "cec342ac1dbaf22d56e05a1cba7aa150899c5283d10c9021817f7c92c4b01395",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantChannel.kt": "21142d67249c73d2ae21f26651f3359b1dde3b50c325edd6b41d7e6605c9f402",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantHttpTransport.kt": "159faadba4c127f0a25ed564b78d1f6e98459d3c3aad53560f613e2b865106a2",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "d1a3440fb105ac0beea58668d29a9bba2998f487ceef7f232a0ca8026823007d",
+        "apps/web/src/my-host-bridge.mjs": "b667d158fc0e8ac4d7e9afdba93eb2aca02716c0442943d3bff87754070bb768",
+        "apps/web/src/my-host.mjs": "c1719de6c9d2cc0cdc055d210c69c6bd2e9703f064674a12ce8db9c93e92c98d",
+        "apps/web/src/my-host-grant.mjs": "33b954d709dc2cfd448ea36ee2de43160a0e2efa31f65cc80dc571c892b5b8c6",
+        "apps/web/test/my-host.test.mjs": "cb5135491f7923970626b8b6c45a9c56e54ac25748abc08ef0ca97f1f13a646c",
+        "apps/web/test/my-host-grant.test.mjs": "584bed7b7bf5aceea0163edfc2e75542c05b9c4a30b92c37b843c802978343c4",
+        "apps/web/tools/my-host-grant-interop.mjs": "a5e2e29c3dc03978d0f0ec7c5dfc2af079ff9304416be9008546152884d4f812",
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "0b4899d7658089eb042e91e995c89419374a8191aa694dcea68e4cdb1bf1d9cf",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneConnectionPage.kt": "927bc9dbadd3d8d51973c53747784a081d9155ce4ed2466f937f886cca9bc52b"
+      }
+    },
+    {
+      "id": "my-host-phone-android-pin-rollback-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "增加 Android Phone grant 错误证书指纹拒绝与失败换绑后保留旧 grant 的回归测试，并登记本轮受影响源码摘要；本机 JVM 验证不代表 Host 或真机验收。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "b3b76444fbe08714b9ddf4d092b9797bad24a0057ce8d84415b99578fe4a30a9",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantHttpTransport.kt": "7eca3daa03704acfd03c577f0618ded93cde0ca98b2524cc2e66eefdea754657",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "d16c69e6888b6b6b990321c1f5a86fa35de59eb97a881d92b063865d30b9aa9d"
+      }
+    },
+    {
+      "id": "my-host-phone-android-pairing-ui-instrumentation-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F04",
+        "F17",
+        "F26"
+      ],
+      "summary": "更新 A1 Android instrumentation 断言以核对当前 My Host 一次性 LAN 配对页面和账号/授权边界；不改产品行为，API 35 模拟器 6/6 通过，不代表真实 Host 或真机验收。",
+      "files": {
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileFoundationTest.kt": "7b2fa897fc0a125fda2a70b47a0793d32a5bd746e7738889d9cc6b3a58d9a2b2"
+      }
+    },
+    {
+      "id": "my-host-phone-android-grant-boundary-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F04",
+        "F43",
+        "F44",
+        "F61"
+      ],
+      "summary": "Android Phone grant 仅向已核实的回复与原号查询开放；缺少 workspace.read、history.read 或 events.read 时在本地拒绝读取，不回退旧 Bridge；同时兼容 Host 的 replyInspection 回执信封并保持原操作号。JVM 37 项通过，未进行真实 Host、LAN、真机或生产验收。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "45210ccd0a4a7e2e8c698de16c074ce3b2ade304572d14cb49b59b0b5c329ab8",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "2acad3ea9b33258f7d98282a8f8d7e9166fd8398c3a07f3a47d66dcb853041b9",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantChannel.kt": "6afe774c09abf6926481f05f84c074fdd7954ae5f3282711de78f057b9dfa151",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "1f63c160033519aa2dc281d98f54d8bf02e6f394a1669a87efe508049675e33b"
+      }
+    },
+    {
+      "id": "my-host-phone-android-multi-host-grants-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F04"
+      ],
+      "summary": "Android 将每台电脑的 Phone grant 与独立 Host 地址/证书凭据一起恢复，不再用最后配对电脑的 owner/client 隐藏此前明确配对的电脑；授权轮换失败时保留原凭据，成功后清理旧凭据。My Host 账号与 owner 的正式绑定仍缺失。Android JVM 39/39、API 35 模拟器 A1 6/6 通过；没有真实 Host、账号、LAN 或真机验收。",
+      "files": {
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "ff3c7ea37ec8826b50c066ba69b54d9c35420609674ee88d654be06f78648648",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "c4003f57e659e43f0e31505bf17d1ec1004d6949d63a5796e6b867e1d9d4a6e3",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "4cb153ce4926d6b5df21173543c1b1421a867d9612300308391d2f16cb13a673"
+      }
+    },
+    {
+      "id": "my-host-phone-verified-grant-interop-20261229",
+      "baseCommit": "918eea3",
+      "features": [
+        "F03",
+        "F04",
+        "F17",
+        "F26",
+        "F43",
+        "F44",
+        "F61"
+      ],
+      "summary": "网页和 Android 独立配对、授权与缓存隔离、按原编号查单、统一图标和仅配对状态。网页走 HTTP 登录与 SQLite，Android 模拟器走临时 HTTPS；My Host 源码处理授权，模拟执行器记录提交。真实账号绑定、读取、真机及公网链路待验。",
+      "files": {
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileFoundationTest.kt": "1a4ecffb0616e79a4a7384927aaed85c9ec0440f99567bccda0a4063cde5714c",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MyHostGrantInteropTest.kt": "7df3a8e4078120288c8f26bcf484ac90d6c2f7b41da8bb34a70bf20c364f03e7",
+        "apps/android/src/main/AndroidManifest.xml": "a96afbd554d6854d027440bd54623ae9845705867abc694668d0c638d14cc193",
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileSession.kt": "bf759caab79f3bbf22c3bd0c6feefb8edf8613b74ec7452688f684288e4069f0",
+        "apps/android/src/main/kotlin/com/agenthub/android/MobileStorageIdentity.kt": "11e7063664d9be1a6169d8d7dd8064965538d7f87bba1fe95bf8f390e608c38b",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantChannel.kt": "b599db050e50411444bee71b0bf5a93f366ac0f9f766ea5e771582617d52d1ef",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostGrantHttpTransport.kt": "16f50881b93174f57e6b52a79cacb41b7a7d4a9adfc3f7b920c717a05f66c261",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneAgentClient.kt": "81ef7c736960f340f0c6bee0f1fa4f94a53214ff7163564e0ce73161a60f6593",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneBridgeClient.kt": "132cef689e292cde45b9e855dfff5b72672b22725c0ad7d595c69c30f7981b0b",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneConnectionPage.kt": "e1d1aea7622fdb42471f942b7c0940581e943d94bf32f9ce146ca3310f6b53f5",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneContract.kt": "862f8b563a6b904262ac376ba90d672a350c5c6cd190dadd4d124776c85ef1cc",
+        "apps/android/src/main/res/drawable/my_agent_phone.xml": "3f4e51080d04104c48a827971822c655b562cb0fb3894db5d5def27fbdbabd04",
+        "apps/android/src/test/kotlin/com/agenthub/android/MyHostPhoneContractTest.kt": "9d5ccc817b2b6f54fe3cce735ddb9531bdde134d0e2890eaa0f0ed41e51b1639",
+        "apps/web/public/accounts.js": "21e8230532922c34091596e1ccd81ac75a3209609503404c564a4e70babd2dac",
+        "apps/web/public/app.js": "29f029deccacbba5301fb782261dea2dcd6baae1d3f5f42e70ea27a7e0a84153",
+        "apps/web/public/inbox.js": "078be747d23af1cdab932b3baed1dd692e700589153fe690b90b052eb231f0dd",
+        "apps/web/public/index.html": "8bc02a2ec73a00d9857c8085de9f829abb8c000c2513271765d14b42f0f2df53",
+        "apps/web/src/accounts.mjs": "6412b0beafed4e34e2efb52900be653e066621704fc5c74f7037042ff4012c2a",
+        "apps/web/src/my-host-bridge.mjs": "a11872a456980421744c122f293da32276685aa6fa1f20a7af2d70c6a702adf3",
+        "apps/web/src/my-host-grant.mjs": "336c902eb36b6d4a9a6dd60c2dfb76fa3bfdb781ce87ad904592896baae3542e",
+        "apps/web/src/my-host.mjs": "62354a9c01162f4265392dfef45d0acadfcd1524c491c02fee12afa43b3bb6b7",
+        "apps/web/src/server.mjs": "67575d24428740586b54cb2284264cd1f6adc899304754a0d72bbfa23cebc9e4",
+        "apps/web/src/store.mjs": "b71bab7b755f4dda52250c151c3a43ce965f24ba1c6e1568925fad0c2166083e",
+        "apps/web/test/my-host-bridge-exchange.test.mjs": "2ed9178a784538df8dbc4d61cb2c4a3586c9bed788f5d9e3a93a4465c4e1fb08",
+        "apps/web/test/my-host-bridge-http.test.mjs": "44c397011e1770f935efdbcab138353e8c4619fa3fdfb15a71787f218c65e009",
+        "apps/web/test/my-host-grant.test.mjs": "a922909cb18a6a8bee17b819d7da2b7687485a6c1b9340539877233cf412055e",
+        "apps/web/test/my-host.test.mjs": "e8446b459b78075376009835cee38d274591f6ebec1bcd0a3a6b5ac6af1f69ef",
+        "apps/web/tools/my-host-android-loopback.mjs": "39cfddd4adbc7bd47eeea11f17b2dec3d90ad26c0043591c685a8cf4dd291138",
+        "apps/web/tools/my-host-grant-interop.mjs": "cfac80194a88478a5f0a2ad758a0842f0ea6d7af7cbad9c349329a7421e3722e",
+        "scripts/mobile/android-acceptance.mjs": "809a49b8f38c5849cd4781e822ca7ad1526b7bd744027fd5ca8073a41858e0eb"
+      }
     }
   ]
 }

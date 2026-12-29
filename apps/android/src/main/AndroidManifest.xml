@@ -20,7 +20,7 @@
     </queries>
     <application
         android:allowBackup="false"
-        android:icon="@drawable/agent_hub_icon"
+        android:icon="@drawable/my_agent_phone"
         android:label="@string/app_display_name"
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"

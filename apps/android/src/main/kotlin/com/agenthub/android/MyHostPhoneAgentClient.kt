@@ -20,7 +20,15 @@ import java.security.KeyStore
 internal class MyHostPhoneGrantStore(
     private val storage: NativeSessionStorage? = null,
 ) {
+    internal data class Credential(
+        val grantId: String,
+        val origin: String,
+        val certificateFingerprint: String,
+        val secret: String,
+    )
+
     private val grants = mutableMapOf<String, MyHostPhoneContract.Grant>()
+    private val credentials = mutableMapOf<String, Credential>()
 
     init {
         storage?.read(STORAGE_KEY)?.let { raw ->
@@ -42,13 +50,49 @@ internal class MyHostPhoneGrantStore(
                             (0 until values.length()).mapNotNull { values.optString(it).takeIf(String::isNotBlank) }
                         } ?: emptyList(),
                     )
-                }.forEach { grants[it.target.hostId] = it }
+                }.also { restored ->
+                    require(restored.distinctBy { it.target.hostId }.size == restored.size)
+                    require(restored.distinctBy { it.grantId }.size == restored.size)
+                    restored.forEach { grants[it.target.hostId] = it }
+                }
+            }
+        }
+        storage?.read(CREDENTIALS_KEY)?.let { raw ->
+            runCatching {
+                val rows = JSONArray(raw)
+                (0 until rows.length()).forEach { index ->
+                    val row = rows.getJSONObject(index)
+                    val grantId = row.getString("grantId")
+                    val origin = row.getString("origin")
+                    val certificateFingerprint = row.getString("certificateFingerprint")
+                    val secret = row.getString("secret")
+                    if (grants.values.any { it.grantId == grantId } && origin.isNotBlank() &&
+                        certificateFingerprint.matches(Regex("[a-f0-9]{64}")) &&
+                        secret.matches(Regex("[A-Za-z0-9_-]{32,128}"))
+                    ) {
+                        credentials[grantId] = Credential(grantId, origin, certificateFingerprint, secret)
+                    }
+                }
             }
         }
     }
 
+    private fun persistCredentials() {
+        storage?.write(
+            CREDENTIALS_KEY,
+            JSONArray(credentials.values.map { value ->
+                JSONObject()
+                    .put("grantId", value.grantId)
+                    .put("origin", value.origin)
+                    .put("certificateFingerprint", value.certificateFingerprint)
+                    .put("secret", value.secret)
+            }).toString(),
+        )
+    }
+
     private fun persist() {
         storage?.write(STORAGE_KEY, JSONArray(grants.values.map(::encode)).toString())
+        persistCredentials()
     }
 
     private fun encode(grant: MyHostPhoneContract.Grant) = JSONObject()
@@ -64,18 +108,22 @@ internal class MyHostPhoneGrantStore(
 
     @Synchronized
     fun replace(values: List<MyHostPhoneContract.Grant>) {
-        require(values.map { it.target.hostId }.toSet().size == values.size) {
+        require(values.distinctBy { it.target.hostId }.size == values.size &&
+            values.distinctBy { it.grantId }.size == values.size) {
             "同一电脑返回了多条 My Host 授权，当前客户端无法安全区分完整运行目标"
         }
+        val ids = values.mapTo(mutableSetOf()) { it.grantId }
         grants.clear()
         values.forEach { grants[it.target.hostId] = it }
+        credentials.keys.removeIf { it !in ids }
         persist()
     }
 
     @Synchronized
     fun put(value: MyHostPhoneContract.Grant) {
         val current = grants[value.target.hostId]
-        require(current == null || MyHostPhoneContract.sameTarget(current.target, value.target)) {
+        require((current == null || MyHostPhoneContract.sameTarget(current.target, value.target)) &&
+            grants.values.none { it.grantId == value.grantId && it.target.hostId != value.target.hostId }) {
             "同一电脑的 My Host 运行目标已变化，请先刷新授权"
         }
         grants[value.target.hostId] = value
@@ -83,8 +131,16 @@ internal class MyHostPhoneGrantStore(
     }
 
     @Synchronized
+    fun rename(hostId: String, name: String) {
+        require(name.trim().isNotEmpty() && name.trim().length <= 80) { "电脑名称无效" }
+        val current = requireNotNull(grants[hostId]) { "找不到这台电脑的授权" }
+        grants[hostId] = current.copy(name = name.trim())
+        persist()
+    }
+
+    @Synchronized
     fun remove(hostId: String) {
-        grants.remove(hostId)
+        grants.remove(hostId)?.let { credentials.remove(it.grantId) }
         persist()
     }
 
@@ -94,8 +150,69 @@ internal class MyHostPhoneGrantStore(
     @Synchronized
     fun snapshot(): List<MyHostPhoneContract.Grant> = grants.values.toList()
 
+    @Synchronized
+    fun putCredential(
+        grant: MyHostPhoneContract.Grant,
+        origin: String,
+        certificateFingerprint: String,
+        secret: String,
+    ) {
+        require(origin.isNotBlank() && certificateFingerprint.matches(Regex("[a-f0-9]{64}")) &&
+            secret.matches(Regex("[A-Za-z0-9_-]{32,128}"))) {
+            "My Host 授权凭据无效"
+        }
+        // Persist the new secret alongside the old one before publishing the
+        // new grant. Reopening between writes still resolves the active grant.
+        require(grants.values.none { it.grantId == grant.grantId }) { "电脑返回了重复的授权编号" }
+        val current = grants[grant.target.hostId]
+        require(current == null || MyHostPhoneContract.sameTarget(current.target, grant.target)) {
+            "同一电脑的 My Host 运行目标已变化，请先刷新授权"
+        }
+        credentials[grant.grantId] = Credential(
+            grant.grantId,
+            origin.trimEnd('/'),
+            certificateFingerprint,
+            secret,
+        )
+        try {
+            persistCredentials()
+            grants[grant.target.hostId] = grant
+            storage?.write(STORAGE_KEY, JSONArray(grants.values.map(::encode)).toString())
+        } catch (failure: Throwable) {
+            credentials.remove(grant.grantId)
+            if (current == null) grants.remove(grant.target.hostId) else grants[grant.target.hostId] = current
+            throw failure
+        }
+    }
+
+    @Synchronized
+    fun pruneCredentials() {
+        val activeGrantIds = grants.values.mapTo(mutableSetOf()) { it.grantId }
+        if (credentials.keys.retainAll(activeGrantIds)) persistCredentials()
+    }
+
+    @Synchronized
+    fun credential(hostId: String): Credential? =
+        grants[hostId]?.let { credentials[it.grantId] }
+
+    @Synchronized
+    fun credentialByGrantId(grantId: String): Credential? = credentials[grantId]
+
+    @Synchronized
+    fun checkKnownComputer(target: TargetScope, fingerprint: String) {
+        val current = grants[target.hostId] ?: return
+        require(MyHostPhoneContract.sameTarget(current.target, target)) {
+            "电脑运行目标已变化，原授权已保留"
+        }
+        val saved = credentials[current.grantId] ?: return
+        require(saved.certificateFingerprint == fingerprint) {
+            "电脑证书已变化。请先在电脑上核实，原授权已保留。"
+        }
+    }
+
     private companion object {
         const val STORAGE_KEY = "my-host-phone-grants-v1"
+        const val CREDENTIALS_KEY = "my-host-phone-grant-credentials-v1"
     }
 }
 
@@ -108,7 +225,7 @@ internal data class MyHostPhoneConfig(
 ) {
     init {
         require(ownerId.isNotBlank() && ownerId.length <= 256)
-        require(bridgeUrl.isNotBlank() && bridgeToken.isNotBlank())
+        require(bridgeUrl.isNotBlank())
         require(clientId.isNotBlank() && clientId.length <= 256)
     }
 
@@ -147,6 +264,41 @@ internal class MyHostPhoneConfigStore(private val storage: NativeSessionStorage)
 }
 
 /**
+ * Routes the two stable Phone grant operations through the local grant secret.
+ * The older server-side bridge is retained only when no local Phone grant
+ * credential exists; a direct Phone grant never silently falls back for reads.
+ */
+private class MyHostPhoneGrantAwareTransport(
+    private val fallback: MyHostPhoneBridgeTransport?,
+    private val grants: MyHostPhoneGrantStore,
+) : MyHostPhoneBridgeTransport {
+    override suspend fun request(
+        method: String,
+        path: String,
+        query: Map<String, String>,
+        body: JSONObject?,
+    ): JSONObject {
+        val match = Regex("^/v1/phone/grants/([A-Za-z0-9_-]{1,128})/request$").matchEntire(path)
+        val grantId = match?.groupValues?.getOrNull(1)
+        val operationPath = body?.optString("path").orEmpty()
+        if (grantId != null && operationPath in setOf("/v1/replies", "/v1/replies/status")) {
+            val credential = grants.credentialByGrantId(grantId)
+            val grant = grants.snapshot().firstOrNull { it.grantId == grantId }
+            if (credential != null && grant != null) {
+                val channel = MyHostGrantChannel.restored(
+                    grant,
+                    credential.secret,
+                    OkHttpMyHostGrantExchange(credential.origin, credential.certificateFingerprint),
+                )
+                return channel.request(method, path, query, body)
+            }
+        }
+        return fallback?.request(method, path, query, body)
+            ?: throw MyHostPhoneUnavailableError(501)
+    }
+}
+
+/**
  * Account and bridge bootstrap owned by the Android installation.
  *
  * It persists only the installation identity, bridge configuration and grants in
@@ -165,6 +317,9 @@ internal class MyHostPhoneRuntime(
     fun currentConfig(): MyHostPhoneConfig? = config
 
     fun configure(ownerId: String, bridgeUrl: String, bridgeToken: String): MyHostPhoneConfig {
+        require(grants.snapshot().none { grants.credentialByGrantId(it.grantId) != null }) {
+            "已添加局域网电脑，不能切换到旧连接方式"
+        }
         val previous = config
         val normalizedOwnerId = ownerId.trim()
         val normalizedBridgeUrl = bridgeUrl.trim().trimEnd('/')
@@ -210,7 +365,10 @@ internal class MyHostPhoneRuntime(
 
     fun agent(): MyHostPhoneAgentClient? {
         val current = config ?: return null
-        val transport = OkHttpMyHostPhoneBridgeTransport(current.bridgeUrl, current.bridgeToken)
+        val fallback = current.bridgeToken.takeIf(String::isNotBlank)?.let {
+            OkHttpMyHostPhoneBridgeTransport(current.bridgeUrl, it)
+        }
+        val transport = MyHostPhoneGrantAwareTransport(fallback, grants)
         return MyHostPhoneAgentClient(MyHostPhoneBridgeClient(current.identity(), transport), grants)
     }
 
@@ -219,6 +377,45 @@ internal class MyHostPhoneRuntime(
 
     suspend fun refresh(): List<MyHostPhoneContract.Grant> =
         checkNotNull(agent()) { "请先配置 My Host 账号和连接地址" }.refresh()
+
+    /**
+     * Claim the current Host's confirmed one-time code. The Host returns the
+     * owner/client identity and target; none of those values come from the UI.
+     */
+    suspend fun claimDirect(
+        bridgeUrl: String,
+        code: String,
+        checkComputer: (String) -> Unit = {},
+    ): MyHostPhoneContract.Grant {
+        require(config?.bridgeToken.isNullOrBlank() || grants.snapshot().isEmpty()) {
+            "请先移除旧连接，再添加局域网电脑"
+        }
+        val origin = CodexEndpoints.local(bridgeUrl)
+        val descriptor = CodexDiscoveryAPI.discoverForConnection(origin)
+        checkComputer(descriptor.target.hostId)
+        grants.checkKnownComputer(descriptor.target, descriptor.fingerprint)
+        val channel = MyHostGrantChannel.claim(
+            OkHttpMyHostGrantExchange(origin, descriptor.fingerprint),
+            expected = descriptor.target,
+            code = code,
+        )
+        val next = MyHostPhoneConfig(
+            ownerId = channel.grant.ownerId,
+            bridgeUrl = origin,
+            bridgeToken = "",
+            clientId = channel.grant.clientId,
+        )
+        configStore.save(next)
+        config = next
+        grants.putCredential(
+            channel.grant,
+            origin,
+            descriptor.fingerprint,
+            channel.secretForPersistence(),
+        )
+        grants.pruneCredentials()
+        return channel.grant
+    }
 
     companion object {
         fun from(storage: NativeSessionStorage): MyHostPhoneRuntime = MyHostPhoneRuntime(storage)
@@ -248,6 +445,28 @@ class MyHostPhoneAgentClient internal constructor(
     private val bridge: MyHostPhoneBridgeClient,
     private val grants: MyHostPhoneGrantStore,
 ) : AgentReads, AgentCommands {
+    private val directGrantRoutes = setOf("/v1/replies", "/v1/replies/status")
+
+    private fun requireDirectGrantRoute(grant: MyHostPhoneContract.Grant, path: String) {
+        if (grants.credentialByGrantId(grant.grantId) == null || path in directGrantRoutes) return
+        val requiredCapability = when (path) {
+            "/v1/workspace" -> "workspace.read"
+            "/v1/history", "/v1/threads/search-history" -> "history.read"
+            "/v1/events" -> "events.read"
+            else -> null
+        }
+        if (requiredCapability != null && requiredCapability !in grant.capabilities) {
+            throw HostReadError(
+                "当前 My Host 手机授权缺少 $requiredCapability 权限，无法读取对应数据",
+                transient = false,
+            )
+        }
+        throw HostReadError(
+            "My Host 当前 Phone grant 尚未提供此操作接口",
+            transient = false,
+        )
+    }
+
     private fun scope(client: MobileClient): TargetScope =
         client.scope ?: throw HostReadError("My Host 电脑目标尚未就绪")
 
@@ -263,7 +482,13 @@ class MyHostPhoneAgentClient internal constructor(
         if (client.mode != "my-host-phone") throw HostReadError("当前连接不是 My Host 手机授权")
         val target = scope(client)
         val grant = grants.get(target.hostId) ?: throw HostReadError("这台电脑尚未完成本机授权", transient = false)
-        if (grant.ownerId != bridge.identity.ownerId || grant.clientId != bridge.identity.clientId) {
+        val hasLocalGrantCredential = grants.credential(target.hostId)?.grantId == grant.grantId
+        if (client.readerId != null && client.readerId != grant.grantId) {
+            throw HostReadError("此电脑授权已更新，请重新选择电脑", transient = false)
+        }
+        if (!hasLocalGrantCredential &&
+            (grant.ownerId != bridge.identity.ownerId || grant.clientId != bridge.identity.clientId)
+        ) {
             throw HostReadError("My Host 账号或 Android 安装身份已变化，请重新验证电脑授权", transient = false)
         }
         if (!MyHostPhoneContract.sameTarget(grant.target, target)) throw HostReadError("My Host 电脑运行目标已变化，请重新配对")
@@ -282,7 +507,14 @@ class MyHostPhoneAgentClient internal constructor(
         path: String,
         query: JSONObject = JSONObject(),
         body: JSONObject? = null,
-    ): JSONObject = bridge.rpc(readGrant(client), path, targetQuery(client, query), body)
+    ): JSONObject {
+        val grant = readGrant(client)
+        requireDirectGrantRoute(grant, path)
+        if (body != null && !grant.canControl) {
+            throw CodexCommandError("当前电脑仅可查看", 403, appOwnedCopy = true)
+        }
+        return bridge.rpc(grant, path, targetQuery(client, query), body)
+    }
 
     private suspend fun command(
         client: MobileClient,
@@ -304,7 +536,7 @@ class MyHostPhoneAgentClient internal constructor(
         projectCursor?.let { query.put("projectCursor", it) }
         threadCursor?.let { query.put("threadCursor", it) }
         val result = HostReadCodec.workspace(rpc(client, "/v1/workspace", query).toString())
-        require(result.hostId == client.id && (result.scope == null || sameScope(result.scope, scope(client)))) {
+        require(result.hostId == client.id && result.scope?.let { MyHostPhoneContract.sameTarget(it, scope(client)) } == true) {
             "My Host 工作区身份不匹配"
         }
         return result
@@ -315,7 +547,7 @@ class MyHostPhoneAgentClient internal constructor(
         cursor?.let { query.put("cursor", it) }
         val result = HostReadCodec.history(rpc(client, "/v1/history", query).toString())
         require(result.hostId == client.id && result.threadId == threadId &&
-            (result.scope == null || sameScope(result.scope, scope(client)))) {
+            result.scope?.let { MyHostPhoneContract.sameTarget(it, scope(client)) } == true) {
             "My Host 历史身份不匹配"
         }
         return result
@@ -325,7 +557,8 @@ class MyHostPhoneAgentClient internal constructor(
         val query = JSONObject().put("threadId", threadId)
         cursor?.let { query.put("cursor", it) }
         val result = HostReadCodec.history(rpc(client, "/v1/threads/search-history", query).toString())
-        require(result.hostId == client.id && result.threadId == threadId) { "My Host 搜索历史身份不匹配" }
+        require(result.hostId == client.id && result.threadId == threadId &&
+            result.scope?.let { MyHostPhoneContract.sameTarget(it, scope(client)) } == true) { "My Host 搜索历史身份不匹配" }
         return result
     }
 
@@ -360,24 +593,34 @@ class MyHostPhoneAgentClient internal constructor(
         }
     }
 
-    override suspend fun receipt(client: MobileClient, threadId: String, operationId: String): DeliveryReceipt =
-        CodexCommandCodec.receipt(
-            rpc(client, "/v1/receipts", JSONObject().put("threadId", threadId).put("id", operationId)),
-        ).also {
+    override suspend fun receipt(client: MobileClient, threadId: String, operationId: String): DeliveryReceipt {
+        val grant = readGrant(client)
+        val value = if (grants.credentialByGrantId(grant.grantId) != null) {
+            val inspection = bridge.receipt(grant, threadId, operationId)
+            if (inspection.getString("status") != "accepted")
+                throw HostReadError("My Host 尚未确认原操作回执，请继续查询原操作号", transient = true)
+            inspection.optJSONObject("receipt")
+                ?: throw HostReadError("My Host 尚未确认原操作回执，请继续查询原操作号", transient = true)
+        } else {
+            rpc(client, "/v1/receipts", JSONObject().put("threadId", threadId).put("id", operationId))
+        }
+        return CodexCommandCodec.receipt(value).also {
             require(it.hostId == client.id && it.threadId == threadId && it.operationId == operationId) {
                 "My Host 原操作号回执不匹配"
             }
         }
+    }
 
     override suspend fun replyDeliveryStatus(client: MobileClient, threadId: String, operationId: String): JSONObject {
         require(threadId.isNotBlank() && operationId.isNotBlank()) { "原操作号检查参数无效" }
         val grant = commandGrant(client)
-        val value = bridge.rpc(
+        val response = bridge.rpc(
             grant,
             "/v1/replies/status",
             targetQuery(client, JSONObject().put("threadId", threadId).put("id", operationId)),
         )
-        return MyHostPhoneContract.requireReceipt(value, grant, threadId, operationId)
+        val inspection = response.optJSONObject("replyInspection") ?: response
+        return MyHostPhoneContract.requireReceipt(inspection, grant, threadId, operationId)
     }
 
     override suspend fun createThread(client: MobileClient, projectId: String?, operationId: String): MobileThread {

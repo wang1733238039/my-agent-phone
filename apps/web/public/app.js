@@ -29,6 +29,7 @@ async function api(path, data) {
 }
 function showLogin() {
   sessionEpoch++;
+  state.myHost = false; resetHostPair();
   PhoneResults.reset();
   resetFamily(); state.readingViews.clear();
   PhoneAccounts.clear();
@@ -66,7 +67,10 @@ async function enterApp(session) {
     if (!state.csrf || document.hidden) return;
     const deviceId = state.deviceId;
     try { await loadDevices(); if (!deviceId || deviceId !== state.deviceId) return;
-      if (state.myHost) { await loadList(); if (state.selected) await loadDetail(true); if (state.pending) await checkPending(); return; }
+      if (state.myHost) {
+        await Promise.all([loadList(), state.pending ? checkPending() : loadDetail(true)]);
+        return;
+      }
       const data = await deviceApi('/status', undefined, deviceId);
       if (deviceId !== state.deviceId) return; updateStatus(data); if (state.selected) await loadDetail(); if (state.pending) await checkPending();
     } catch { if (deviceId === state.deviceId) markDisconnected(); }
@@ -116,7 +120,13 @@ async function switchDevice(deviceId, push = true, threadId) {
   const id = threadId ?? remembered?.selected;
   if (id) await openThread(id, false);
 }
+function pairedOnly() {
+  return state.myHost && state.devices.some(d => d.id === state.deviceId && d.canRead === false);
+}
 function renderDevices() {
+  for (const link of document.querySelectorAll('#devices-dialog .download-link')) link.hidden = state.myHost;
+  $('pair-button').hidden = state.myHost && (!state.myHostCapabilities.pair || !$('host-pair-form').hidden);
+  if (state.myHost) $('pair-result').hidden = true;
   $('device-label').textContent = state.deviceId ? deviceName(state.deviceId) : '选择电脑';
   $('chat-device-name').textContent = state.deviceId ? deviceName(state.deviceId) : '选择电脑';
   const box = $('devices-list'), focused = box.contains(document.activeElement) ? document.activeElement.dataset.deviceFocus : null; box.replaceChildren();
@@ -124,14 +134,19 @@ function renderDevices() {
     const row = el('div', 'device-row'), button = el('button', 'device-choice');
     button.type = 'button'; button.dataset.deviceId = device.id; button.dataset.deviceFocus = `${device.id}:select`; button.setAttribute('aria-pressed', String(device.id === state.deviceId));
     const dot = el('span', `status-dot${device.online ? ' online' : ''}`), text = el('span', 'device-choice-text');
-    text.append(el('strong', '', device.name), el('span', '', `${device.online ? '在线' : '离线'}${device.activeTurns?.length ? ` · ${device.activeTurns.length} 个任务` : ''} · ${date(device.lastSync, true)}`));
+    const label = device.myHost && !device.canRead ? '已配对 · 仅此浏览器' :
+      `${device.online ? '在线' : '离线'}${device.activeTurns?.length ? ` · ${device.activeTurns.length} 个任务` : ''} · ${date(device.lastSync, true)}`;
+    text.append(el('strong', '', device.name), el('span', '', label));
     button.append(dot, text); button.onclick = () => { $('devices-dialog').close(); switchDevice(device.id).catch(e => notice(e.message)); };
     const rename = el('button', 'text-button', '改名'); rename.type = 'button'; rename.dataset.deviceFocus = `${device.id}:rename`; rename.setAttribute('aria-label', `重命名 ${device.name}`);
     rename.onclick = async () => { const name = prompt('电脑名称', device.name); if (!name?.trim()) return; rename.disabled = true; try { await deviceApi('/rename', { name: name.trim() }, device.id); await loadDevices(); if (device.id === state.deviceId) updateStatus({ computer: name.trim() }); } catch (e) { notice(e.message); } finally { rename.disabled = false; } };
     const revoke = el('button', 'text-button danger-text', '解绑'); revoke.type = 'button'; revoke.dataset.deviceFocus = `${device.id}:revoke`; revoke.setAttribute('aria-label', `解绑 ${device.name}`);
     revoke.onclick = async () => { if (!confirm(`解绑“${device.name}”？这会断开连接，电脑上的任务可能仍在运行。重新接入需要新的配对码。`)) return;
       revoke.disabled = true; try { await deviceApi('/revoke', {}, device.id); await loadDevices(); notice('电脑已解绑'); } catch (e) { notice(e.message); } finally { revoke.disabled = false; } };
-    row.append(button); if (!device.myHost || device.canManage) row.append(rename, revoke); box.append(row);
+    row.append(button);
+    if (!device.myHost || state.myHostCapabilities.rename) row.append(rename);
+    if (!device.myHost || state.myHostCapabilities.revoke) row.append(revoke);
+    box.append(row);
   }
   if (!state.devices.length) box.append(el('p', 'device-empty', '暂无已绑定电脑'));
   if (focused && $('devices-dialog').open) [...box.querySelectorAll('[data-device-focus]')].find(node => node.dataset.deviceFocus === focused)?.focus({ preventScroll: true });
@@ -147,7 +162,8 @@ function updateStatus(data) {
   if (data?.deviceId && data.deviceId !== state.deviceId) return;
   const wasOnline = Boolean(state.status.online);
   state.status = { ...state.status, ...Object.fromEntries(['online', 'computer', 'lastSync', 'lastSeen', 'controls', 'activeTurns', 'approvals', 'connectionId', 'capabilities', 'connectorVersion'].filter(k => k in data).map(k => [k, data[k]])) };
-  const s = state.status; $('connection-dot').classList.toggle('online', !!s.online); $('connection-label').textContent = s.online ? '电脑在线' : '电脑离线 · 可看缓存';
+  const s = state.status; $('connection-dot').classList.toggle('online', !!s.online);
+  $('connection-label').textContent = state.myHost && !state.deviceId ? '请选择电脑' : pairedOnly() ? '已配对 · 暂不可读取' : s.online ? '电脑在线' : '电脑离线 · 可看缓存';
   if (s.online && state.deviceId && (!wasOnline || !state.models.length)) void loadModels();
   renderResultControls();
   $('connection-time').textContent = s.lastSync ? `${date(s.lastSync, true)} 同步` : '等待首次同步'; $('computer-name').textContent = s.computer || '我的电脑';
@@ -262,6 +278,10 @@ function renderTask() {
   $('queue-list').replaceChildren(fragment);
 }
 function renderStatus() {
+  if (pairedOnly()) {
+    $('status-detail').replaceChildren(el('p', 'settings-intro', `${deviceName(state.deviceId)} 已与此浏览器配对，暂时无法读取电脑上的项目和对话。`));
+    return;
+  }
   const s = state.status; $('status-detail').replaceChildren(...[['电脑', s.computer || '尚未连接'], ['状态', s.online ? '在线' : '离线'], ['最近同步', date(s.lastSync, true)], ['操作权限', s.controls ? '可续聊与停止手机任务' : '仅查看'], ['运行中的手机任务', String((s.activeTurns || []).length)]].map(([k, v]) => { const row = el('div', 'status-item'); row.append(el('span', '', k), el('span', '', v)); return row; }));
 }
 function connectEvents() {
@@ -278,6 +298,11 @@ function connectEvents() {
 async function loadList() {
   if (!state.deviceId) return;
   const seq = ++state.listSeq, deviceId = state.deviceId;
+  if (pairedOnly()) {
+    $('list-error').hidden = true; $('thread-count').textContent = '—';
+    $('thread-list').replaceChildren(el('div', 'list-empty', '已配对，暂时无法读取电脑上的项目和对话。'));
+    return;
+  }
   try {
     const data = await deviceApi(`/threads?archived=${state.view === 'archived'}&q=${encodeURIComponent($('search').value)}`, undefined, deviceId);
     if (seq !== state.listSeq || deviceId !== state.deviceId) return;
@@ -357,6 +382,11 @@ async function openThread(id, push = true) {
   if (push) history.pushState({ thread: id }, '', routeHash());
   else history.replaceState(null, '', routeHash());
   $('delivery-status').hidden = true; renderModels(); renderFamily(); renderList(); updateComposer();
+  if (pairedOnly()) {
+    $('messages').replaceChildren(el('div', 'list-empty', '暂时无法读取对话，可核对已发送消息的回执。'));
+    if (state.pending) await checkPending();
+    return;
+  }
   await Promise.all([loadDetail(true, !remembered), loadFamily()]);
 }
 function backToList() { PhoneResults.reset(); $('composer-settings-dialog').close(); if (state.selected) state.drafts.set(selectedKey(), $('message').value); rememberReadingPosition(); resetFamily(); state.selected = null; state.detail = null; state.detailSeq++; detailBusy = false; state.pending = null; $('app-view').classList.remove('chat-open'); $('chat').hidden = true; $('welcome').hidden = false; renderList(); }
@@ -368,6 +398,7 @@ window.addEventListener('popstate', () => {
 });
 let detailBusy = false, detailRequest = null;
 function loadDetail(force = false, initial = false) {
+  if (pairedOnly()) return Promise.resolve();
   const id = state.selected, deviceId = state.deviceId; if (!id) return Promise.resolve();
   if (detailRequest && detailRequest.seq === state.detailSeq && detailRequest.id === id && detailRequest.deviceId === deviceId) {
     // Continuous change events must not invalidate a slower, useful response.
@@ -474,6 +505,7 @@ function updateComposer() {
   const child = childReadOnly();
   $('composer-wrap').hidden = child; $('child-readonly').hidden = !child;
   let reason = child ? '子对话当前仅支持查看，请返回主对话发送指令' : !PhoneAccounts.active() ? '套餐已到期，请在账户页查看续期说明；草稿可以继续写' : !d ? '正在读取会话' : !s.online ? '电脑离线，联网后才能发送；草稿可以继续写' : !s.controls ? '当前为只读模式' : d.thread.archived ? '已归档，请先在桌面恢复会话' : !d.thread.local ? d.thread.unavailableReason || '此会话不在本机，只能查看' : sending ? '正在提交…' : duplicate ? '相同消息结果待确认，先核对，避免重复执行' : '';
+  if (pairedOnly()) reason = '暂时无法读取对话，可以编辑草稿';
   // A running/unknown/offline turn must never prevent writing the next draft.
   // Submission is checked separately so drafting does not imply permission to execute.
   $('message').disabled = !state.selected || child;
@@ -545,6 +577,10 @@ async function checkPending() {
     else if (data?.state === 'unknown' || data?.state === 'pending' || data?.state === 'not_found' || !data) refresh = true;
   }
   updateComposer();
+  if (pairedOnly()) {
+    if (state.pending) delivery('回执尚未确认。请按原编号核对，不要重复发送。', true);
+    return;
+  }
   // A timed-out command may have completed even when its acknowledgement was
   // lost. Re-read the desktop transcript so the phone can show its real result;
   // never clear the duplicate-send guard based on an unknown receipt alone.
@@ -592,6 +628,46 @@ $('composer').addEventListener('submit', async event => {
   }
   finally { state.sending.delete(key); updateComposer(); }
 });
+let pairing = false;
+function resetHostPair() {
+  $('host-pair-form').reset(); $('host-pair-form').hidden = true;
+  $('host-pair-status').hidden = true; $('host-pair-status').textContent = '';
+  $('host-pair-submit').disabled = true;
+  $('pair-button').hidden = state.myHost && !state.myHostCapabilities.pair;
+}
+function pairMessage(text, error = false) {
+  const status = $('host-pair-status'); status.hidden = false;
+  status.className = error ? 'error' : 'settings-intro'; status.textContent = text;
+}
+$('devices-dialog').addEventListener('close', resetHostPair);
+$('host-pair-code').addEventListener('input', () => {
+  $('host-pair-submit').disabled = pairing || !$('host-pair-code').value.trim();
+  $('host-pair-status').hidden = true;
+});
+$('host-pair-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const code = $('host-pair-code').value.trim(), name = $('host-pair-name').value.trim();
+  if (!state.myHost || !code || pairing) return;
+  const epoch = sessionEpoch;
+  pairing = true; $('host-pair-submit').textContent = '正在验证…';
+  for (const input of event.currentTarget.elements) input.disabled = true;
+  try {
+    const result = await api('/api/device-pairings/claim', { code, name });
+    if (epoch !== sessionEpoch) return;
+    resetHostPair();
+    pairMessage(result.renamePending ? '已配对，电脑名称未更新。请在电脑列表中改名。' : '已与此浏览器配对。');
+    try {
+      await loadDevices();
+      if (epoch === sessionEpoch && !state.deviceId) await switchDevice(result.device.id);
+    } catch { if (epoch === sessionEpoch) pairMessage('配对已完成，电脑列表暂时无法刷新。请稍后刷新，无需再次配对。'); }
+  } catch (error) {
+    if (epoch === sessionEpoch) pairMessage(error.status ? error.message : '暂时无法确认配对结果，请先刷新电脑列表。', true);
+  } finally {
+    pairing = false; $('host-pair-submit').textContent = '验证配对码';
+    $('host-pair-code').disabled = $('host-pair-name').disabled = false;
+    $('host-pair-submit').disabled = !$('host-pair-code').value.trim();
+  }
+});
 document.addEventListener('click', async event => {
   const view = event.target.closest('[data-view]');
   if (view) { state.view = view.dataset.view; $('list-title').textContent = state.view === 'recent' ? '会话' : '已归档'; $('thread-list').replaceChildren(...Array.from({ length: 3 }, () => el('div', 'skeleton'))); document.querySelectorAll('[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view === state.view); if (b.dataset.view === state.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); await loadList(); return; }
@@ -603,15 +679,8 @@ document.addEventListener('click', async event => {
       case 'pair': {
         button.disabled = true;
         if (state.myHost) {
-          const code = prompt('输入电脑提供的一次性配对码');
-          if (!code?.trim()) { button.disabled = false; break; }
-          const name = prompt('电脑名称（可选）', '我的电脑') || '';
-          try {
-            await api('/api/device-pairings/claim', { code: code.trim(), name: name.trim(), platform: 'web' });
-            await loadDevices();
-            notice('电脑已授权到当前浏览器');
-          } catch (error) { notice(error.message); }
-          button.disabled = false; break;
+          $('host-pair-status').hidden = true; button.hidden = true;
+          $('host-pair-form').hidden = false; $('host-pair-code').focus(); break;
         }
         const result = await api('/api/device-pairings', {});
         $('pair-code').textContent = result.code; $('pair-expiry').textContent = `有效至 ${new Date(result.expiresAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;

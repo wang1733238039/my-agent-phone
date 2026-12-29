@@ -44,6 +44,10 @@ export class Store {
           owner_id TEXT NOT NULL, device_id TEXT NOT NULL, id TEXT NOT NULL, thread_id TEXT NOT NULL,
           state TEXT NOT NULL, payload TEXT, created INTEGER NOT NULL, PRIMARY KEY(owner_id,device_id,id)
         );
+        CREATE TABLE IF NOT EXISTS my_host_grant_secrets (
+          owner_id TEXT NOT NULL, client_id TEXT NOT NULL, grant_id TEXT NOT NULL, value TEXT NOT NULL,
+          PRIMARY KEY(owner_id,client_id,grant_id)
+        );
         CREATE TABLE IF NOT EXISTS device_meta (
           owner_id TEXT NOT NULL, device_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
           PRIMARY KEY(owner_id,device_id,key)
@@ -156,6 +160,21 @@ export class Store {
   finishCommand(deviceId, id, state, payload) {
     this.db.prepare('UPDATE commands SET state=?,payload=? WHERE owner_id=? AND device_id=? AND id=?')
       .run(state, JSON.stringify(payload), ...this.scope(deviceId), id);
+  }
+  getMyHostGrantSecret(ownerId, clientId, grantId) {
+    return this.db.prepare(
+      'SELECT value FROM my_host_grant_secrets WHERE owner_id=? AND client_id=? AND grant_id=?',
+    ).get(ownerId, clientId, grantId)?.value || null;
+  }
+  setMyHostGrantSecret(ownerId, clientId, grantId, value) {
+    this.db.prepare(
+      'INSERT OR REPLACE INTO my_host_grant_secrets(owner_id,client_id,grant_id,value) VALUES (?,?,?,?)',
+    ).run(ownerId, clientId, grantId, value);
+  }
+  deleteMyHostGrantSecret(ownerId, clientId, grantId) {
+    this.db.prepare(
+      'DELETE FROM my_host_grant_secrets WHERE owner_id=? AND client_id=? AND grant_id=?',
+    ).run(ownerId, clientId, grantId);
   }
   lastSync(deviceId = this.primaryDeviceId) { return Number(this.getMeta(deviceId, 'lastSync') || 0); }
   close() { this.db.close(); }

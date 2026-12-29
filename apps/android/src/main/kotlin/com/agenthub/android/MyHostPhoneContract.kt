@@ -1,6 +1,7 @@
 package com.agenthub.android
 
 import com.agenthub.core.CodexHttpContract
+import com.agenthub.core.RuntimeIdentity
 import com.agenthub.core.TargetScope
 import org.json.JSONArray
 import org.json.JSONObject
@@ -101,7 +102,7 @@ internal object MyHostPhoneContract {
         require(value.optBoolean("authorized", false)) { "My Host 授权已失效" }
         val grantId = value.optString("grantId")
         val name = value.optString("name").trim()
-        val expiresAt = value.optLong("expiresAt", 0L)
+        val expiresAt = expiry(value)
         require(grantId.isNotBlank() && name.isNotBlank() && expiresAt > now) { "My Host 授权无效或已过期" }
         val target = target(value.optJSONObject("target"))
         require(target.agentId == "codex") { "My Host 只允许 Codex 电脑目标" }
@@ -119,6 +120,15 @@ internal object MyHostPhoneContract {
             target,
             capabilities,
         )
+    }
+
+    fun expiry(value: JSONObject): Long = when (val raw = value.opt("expiresAt")) {
+        is Long -> raw
+        is Int -> raw.toLong()
+        is String -> if (raw.endsWith('Z')) runCatching {
+            java.time.Instant.parse(raw).toEpochMilli()
+        }.getOrDefault(0L) else 0L
+        else -> 0L
     }
 
     fun rpc(grant: Grant, path: String, query: JSONObject = JSONObject(), body: JSONObject? = null): Rpc {
@@ -162,13 +172,7 @@ internal object MyHostPhoneContract {
         return value
     }
 
-    fun sameTarget(a: TargetScope, b: TargetScope): Boolean =
-        a.agentId == b.agentId &&
-            a.accountAuthority == b.accountAuthority &&
-            a.accountSubject == b.accountSubject &&
-            a.hostId == b.hostId &&
-            a.workspaceId == b.workspaceId &&
-            a.runtimeId == b.runtimeId
+    fun sameTarget(a: TargetScope, b: TargetScope): Boolean = RuntimeIdentity.matches(a, b)
 
     private fun target(value: JSONObject?): TargetScope {
         require(value != null) { "My Host 电脑目标缺失" }

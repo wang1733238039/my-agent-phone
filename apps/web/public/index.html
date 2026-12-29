@@ -213,6 +213,13 @@
     <form method="dialog" class="dialog-heading"><h2 id="devices-title">我的电脑</h2><button class="icon-button" aria-label="关闭电脑列表"><svg aria-hidden="true"><use href="/device-icons.svg#x"/></svg></button></form>
     <div id="devices-list" class="devices-list"></div>
     <div class="pair-toolbar"><button id="pair-button" class="secondary" type="button" data-action="pair"><svg aria-hidden="true"><use href="/device-icons.svg#plus"/></svg>添加电脑</button><a href="/api/connection-guide" class="text-button download-link" download>接入文档</a><a href="/api/agent-package" class="text-button download-link" download>下载连接程序</a></div>
+    <form id="host-pair-form" class="new-thread-form" hidden autocomplete="off">
+      <p class="settings-intro">请在电脑上为网页确认一次性配对码。即使 Android 已配对，这个浏览器也要单独验证。</p>
+      <label for="host-pair-code">电脑确认后的配对码<input id="host-pair-code" required maxlength="128" autocapitalize="none" spellcheck="false" autocomplete="one-time-code"></label>
+      <label for="host-pair-name">电脑名称 <span>可选，留空沿用电脑上的名称</span><input id="host-pair-name" maxlength="80" autocomplete="off"></label>
+      <button id="host-pair-submit" class="primary full" type="submit" disabled>验证配对码</button>
+    </form>
+    <p id="host-pair-status" role="status" hidden></p>
     <div id="pair-result" class="pair-result" hidden><div class="pair-code-row"><output id="pair-code" aria-label="一次性配对码"></output><button class="icon-button" type="button" data-action="copy-pair" aria-label="复制配对码" title="复制配对码"><svg aria-hidden="true"><use href="/device-icons.svg#copy"/></svg></button></div><p id="pair-expiry" class="pair-expiry"></p></div>
   </dialog>
   <dialog id="new-thread-dialog" aria-labelledby="new-thread-title">

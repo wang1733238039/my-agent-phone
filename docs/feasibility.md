@@ -1,5 +1,7 @@
 # 技术可行性与 PoC 验收
 
+2026-12-29 My Agent Phone：[专项验收](acceptance/my-host-phone-completion-audit.md)覆盖网页 HTTP 登录、Android 模拟器、本机 My Host 授权处理代码和模拟执行器。已验证独立配对及原号查单。以前的桌面、设备票和旧版连接程序验收不等于 Phone 授权链路通过。
+
 2026-11-09 F05/F28：Windows 默认独立桥接和 Store 暂存 CLI 选择已实现。隔离 Host 的未加载会话打开、真实模型回复、独立进程桌面核对和 Host 重启已通过；Android/iOS 真机与正式部署未验收。见[本次限定验证](windows-cold-thread-recovery.md)。
 
 2026-11-12 F05／F28／F43：Windows 默认独立桥接和 Store CLI 暂存副本选择已吸收到主库候选。[专项记录](windows-cold-thread-recovery-20261112.md) 分列上游结果、初版完整检查和隔离 Windows 原生验收；初版发现打开回执重启丢失，持久化修复随后通过真实 Windows 重启回执补验；iOS／Android 共用原 Host 能力，不修改移动端流程。

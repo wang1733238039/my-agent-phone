@@ -1,36 +1,12 @@
 // Optional server-side adapter. Only an authenticated channel supplied by My Host
 // may resolve a binding. Browser input cannot select a URL, transport or credential.
 import { createHash } from 'node:crypto';
+import { targetKeys as keys, sameTarget as matches, replyInspection } from './my-host-grant.mjs';
 import { validThreadId } from './local-source.mjs';
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const verify = ok => { if (!ok) fail(502, '电脑返回的目标或回执不匹配，请核对原操作'); };
-const keys = ['agentId', 'hostId', 'workspaceId', 'runtimeId'];
-const matches = (a, b) => keys.every(k => typeof a?.[k] === 'string' && a[k] && a[k] === b?.[k]);
 const unknown = { state: 'unknown' };
-const lookupStates = new Set(['accepted', 'confirming', 'not-accepted', 'unavailable']);
-const deliveryStates = new Set(['started', 'submitted', 'queued', 'steered', 'accepted', 'completed', 'failed']);
-
-function replyInspection(value, target, hostId, threadId, clientMessageId) {
-  verify(value && typeof value === 'object' && !Array.isArray(value));
-  verify(value.version === 2 && value.hostId === hostId && value.threadId === threadId &&
-    value.clientMessageId === clientMessageId && lookupStates.has(value.status) &&
-    matches(target, value.target) && typeof value.observedAt === 'string' && value.observedAt.length > 0);
-  for (const key of ['evidence', 'capturedTarget', 'fingerprintVersion', 'fingerprint', 'receipt'])
-    verify(Object.prototype.hasOwnProperty.call(value, key));
-  verify(value.evidence === null || (value.evidence && typeof value.evidence === 'object' && !Array.isArray(value.evidence)));
-  verify(value.capturedTarget === null || matches(target, value.capturedTarget));
-  verify(value.fingerprintVersion === null || value.fingerprintVersion === 2);
-  verify(value.fingerprint === null || (typeof value.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(value.fingerprint)));
-  if (value.receipt !== null) {
-    verify(value.receipt && typeof value.receipt === 'object' && !Array.isArray(value.receipt) &&
-      value.receipt.hostId === hostId && value.receipt.threadId === threadId &&
-      value.receipt.clientMessageId === clientMessageId && deliveryStates.has(value.receipt.state) &&
-      Object.prototype.hasOwnProperty.call(value.receipt, 'turnId') &&
-      Object.prototype.hasOwnProperty.call(value.receipt, 'error'));
-  }
-  return value;
-}
 
 // The device ID also partitions the page's pending receipts and cached views.
 // A new binding or a change of runtime must not inherit the old partition.
@@ -40,8 +16,12 @@ function deviceId(binding) {
   return [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20, 32)].join('-');
 }
 
+export function webClientId(sessionId) {
+  return createHash('sha256').update('my-agent-phone:web:' + sessionId).digest('hex');
+}
+
 export async function myHostDirectory(provider, ownerId, sessionId) {
-  const clientId = createHash('sha256').update('my-agent-phone:web:' + sessionId).digest('hex');
+  const clientId = webClientId(sessionId);
   const identity = { ownerId, clientId };
   let bindings;
   try { bindings = await provider.authorized(identity); }
@@ -67,6 +47,7 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
   return {
     devices: [...byId].map(([id, b]) => ({ id, deviceId: id, name: b.name, computer: b.name,
       online: b.online === true, myHost: true, controls: false,
+      canRead: b.capabilities?.includes('workspace.read') === true,
       canManage: typeof provider.rename === 'function' || typeof provider.revoke === 'function' })),
     capabilities: {
       pair: typeof provider.pair === 'function',
@@ -80,10 +61,11 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
       const binding = await provider.pair(identity, {
         code: typeof data?.code === 'string' ? data.code : '',
         name,
-        platform: data?.platform === 'android' ? 'android' : 'web',
+        platform: 'web',
       });
       verify(binding?.ownerId === ownerId && binding?.clientId === clientId);
-      return { ok: true, device: { id: deviceId(binding), name: binding.name, online: binding.online === true, myHost: true } };
+      return { ok: true, ...(binding.renamePending ? { renamePending: true } : {}),
+        device: { id: deviceId(binding), name: binding.name, online: binding.online === true, myHost: true } };
     },
     async rename(id, data) {
       const binding = guard(id);
@@ -114,12 +96,36 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
         let result;
         try { result = await binding.request(url, body); }
         catch (error) {
+          if (['PHONE_REQUEST_REJECTED', 'PHONE_OPERATION_ID_REUSED', 'PHONE_CLIENT_MESSAGE_ID_REUSED']
+            .includes(error.code))
+            fail(409, error.message);
+          if (error.code?.startsWith('PHONE_GRANT_') || error.code === 'PHONE_TARGET_CHANGED')
+            fail(403, error.message);
           if (error.status === 401 || error.status === 403) fail(403, '此电脑的授权已失效');
           fail(502, '无法确认电脑响应，请稍后核对');
         }
         guard();
         return result;
       };
+      // Reconciliation is a read on the original authorization. A workspace
+      // refresh may be unavailable after a disconnect or a permission change.
+      const command = path.match(/^\/commands\/([a-f\d-]+)$/i)?.[1];
+      const lookup = method === 'GET' && validThreadId(command);
+      if (lookup && query.get('kind') !== 'creation') {
+        const threadId = query.get('threadId');
+        if (!validThreadId(threadId)) fail(400, '缺少原会话编号');
+        const check = await call('replies/status', {
+          threadId,
+          clientMessageId: command,
+          clientOperationId: command,
+        });
+        replyInspection(check, target, hostId, threadId, command);
+        if (check.status !== 'accepted' || !check.receipt) return unknown;
+        if (check.receipt.state === 'failed') return { state: 'failed', result: { error: check.receipt.error || '电脑拒绝了这条消息' } };
+        return { state: 'accepted', result: { delivery: check.receipt.state, turnId: check.receipt.turnId } };
+      }
+      if (!binding.capabilities?.includes('workspace.read'))
+        fail(409, 'My Host 尚未开放当前手机授权的电脑目录读取');
       const workspace = await call('workspace');
       verify(matches(target, workspace.readTarget) && workspace.hostId === hostId);
       Object.assign(target, workspace.readTarget.account ? { account: workspace.readTarget.account } : {});
@@ -147,8 +153,6 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
         return { ...status, threads, total: all.filter(t => !t.archived).length,
           archivedCount: all.filter(t => t.archived).length, sidebar: { projects } };
       }
-      const command = path.match(/^\/commands\/([a-f\d-]+)$/i)?.[1];
-      const lookup = method === 'GET' && validThreadId(command);
       if ((method === 'POST' && path === '/threads') || (lookup && query.get('kind') === 'creation')) {
         const clientOperationId = lookup ? command : data.requestId;
         const projectId = lookup ? query.get('projectId') || null : data.projectId ?? null;
@@ -175,17 +179,6 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
         verify(receipt.thread?.id === receipt.threadId && receipt.thread?.projectId === projectId);
         return { state: 'accepted', result: { thread: threadView(receipt.thread), firstMessageIncluded: true } };
       }
-      if (lookup) {
-        const threadId = query.get('threadId');
-        if (!validThreadId(threadId)) fail(400, '缺少原会话编号');
-        const check = await call('replies/status', { threadId, id: command });
-        replyInspection(check, target, hostId, threadId, command);
-        if (check.status !== 'accepted') return unknown;
-        if (!check.receipt) return unknown;
-        if (check.receipt.state === 'failed') return { state: 'failed', result: { error: check.receipt.error || '电脑拒绝了这条消息' } };
-        if (!['started', 'submitted', 'queued', 'steered', 'accepted', 'completed'].includes(check.receipt.state)) return unknown;
-        return { state: 'accepted', result: { delivery: check.receipt.state, turnId: check.receipt.turnId } };
-      }
       const match = path.match(/^\/threads\/([a-f\d-]+)(?:\/(send|stop))?$/i);
       const threadId = match?.[1];
       if (!validThreadId(threadId)) fail(404, '这台电脑不支持此操作');
@@ -198,6 +191,8 @@ export async function myHostDirectory(provider, ownerId, sessionId) {
       const thread = workspace.threads.find(t => t.id === threadId);
       if (!thread) fail(404, '找不到此对话');
       const view = threadView(thread);
+      if (!binding.capabilities?.includes('history.read'))
+        fail(409, 'My Host 尚未开放当前手机授权的对话历史读取');
       const history = await call('history', { threadId, window: 'latest-v1' });
       verify(history.hostId === hostId && history.threadId === threadId && matches(target, history.readTarget));
       const runtime = history.runtime;

@@ -61,7 +61,7 @@ function renderResultControls() {
   });
   const supported = state.status.capabilities?.createThread;
   $('new-thread-button').disabled = !state.deviceId || !state.status.online || !state.status.controls || (state.myHost && !supported);
-  $('new-thread-button').title = supported ? '新建对话' : '此电脑需更新连接程序才能新建';
+  $('new-thread-button').title = supported ? '新建对话' : state.myHost ? '当前授权暂不支持新建对话' : '此电脑需更新连接程序才能新建';
 }
 function appendResultStatus(row, thread) {
   const status = resultState(thread), box = el('span', 'thread-result-status');

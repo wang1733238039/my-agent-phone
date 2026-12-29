@@ -10,7 +10,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -20,6 +19,31 @@ import kotlin.coroutines.resumeWithException
 internal open class MyHostPhoneHttpError(val status: Int, message: String) : Exception(message)
 internal class MyHostPhoneUnavailableError(status: Int) :
     MyHostPhoneHttpError(status, "My Host 手机授权接口尚未上线")
+
+internal fun phoneHttpError(status: Int, code: String?): MyHostPhoneHttpError {
+    val message = when (code) {
+        "PHONE_PAIRING_NOT_FOUND" -> "配对码无效，请在电脑上重新获取"
+        "PHONE_PAIRING_EXPIRED" -> "配对码已过期，请在电脑上重新获取"
+        "PHONE_PAIRING_ALREADY_USED" -> "配对码已使用，请在电脑上重新获取"
+        "PHONE_PAIRING_REQUIRES_HOST_CONFIRMATION" -> "请先在电脑上确认本次配对"
+        "PHONE_PAIRING_CLIENT_MISMATCH" -> "配对码不属于当前设备，请重新配对"
+        "PHONE_GRANT_NOT_FOUND" -> "找不到这台电脑的授权，请重新配对"
+        "PHONE_GRANT_CREDENTIAL_INVALID" -> "此电脑的授权已失效，请重新配对"
+        "PHONE_GRANT_EXPIRED" -> "此电脑的授权已过期，请重新配对"
+        "PHONE_GRANT_REVOKED" -> "此电脑的授权已撤销，请重新配对"
+        "PHONE_TARGET_CHANGED" -> "电脑运行目标已变化，请重新配对"
+        "PHONE_OPERATION_ID_REUSED" -> "操作编号与原请求不符，请核对原消息"
+        "PHONE_CLIENT_MESSAGE_ID_REUSED" -> "消息编号与原请求不符，请核对原消息"
+        "PHONE_REQUEST_REJECTED" -> "电脑未接受这条回复，请核对当前会话状态"
+        "PHONE_ROUTE_NOT_FOUND", "PHONE_METHOD_NOT_ALLOWED", "PHONE_PATH_UNSUPPORTED" ->
+            "My Host 尚不支持此手机授权操作"
+        else -> {
+            if (status == 404 || status == 501) return MyHostPhoneUnavailableError(status)
+            "My Host bridge 请求失败（$status）"
+        }
+    }
+    return MyHostPhoneHttpError(status, message)
+}
 
 /**
  * Narrow transport seam for the My Host phone bridge.
@@ -49,9 +73,15 @@ internal class MyHostPhoneBridgeClient(
             query = mapOf("ownerId" to identity.ownerId, "clientId" to identity.clientId),
         )
         require(result.optInt("version", -1) == MyHostPhoneContract.VERSION) { "My Host 授权列表版本不兼容" }
-        val rows = result.optJSONArray("bindings") ?: JSONArray()
-        return (0 until rows.length()).map { index ->
-            MyHostPhoneContract.binding(rows.getJSONObject(index), identity, now)
+        val rows = requireNotNull(result.optJSONArray("bindings")) { "My Host 授权列表格式不兼容" }
+        return (0 until rows.length()).mapNotNull { index ->
+            val row = rows.getJSONObject(index)
+            if (row.opt("ownerId") != identity.ownerId || row.opt("clientId") != identity.clientId ||
+                row.opt("authorized") == false) return@mapNotNull null
+            val expiry = MyHostPhoneContract.expiry(row)
+            require(expiry > 0) { "My Host 授权有效期无效" }
+            if (expiry <= now) return@mapNotNull null
+            MyHostPhoneContract.binding(row, identity, now)
         }
     }
 
@@ -125,7 +155,8 @@ internal class MyHostPhoneBridgeClient(
                 .put("id", operationId)
                 .put("target", targetBody(grant.target)),
         )
-        return MyHostPhoneContract.requireReceipt(response, grant, threadId, operationId)
+        val inspection = response.optJSONObject("replyInspection") ?: response
+        return MyHostPhoneContract.requireReceipt(inspection, grant, threadId, operationId)
     }
 
     private fun targetBody(target: TargetScope): JSONObject = JSONObject()
@@ -211,16 +242,8 @@ internal class OkHttpMyHostPhoneBridgeTransport(
                             NativeWireReader.read(it, MAX_RESPONSE_BYTES) { continuation.isActive }
                         }
                         if (!response.isSuccessful) {
-                            if (response.code == 404 || response.code == 501) {
-                                throw MyHostPhoneUnavailableError(response.code)
-                            }
-                            val message = runCatching { JSONObject(wire).optString("error") }
-                                .getOrNull()
-                                ?.takeIf(String::isNotBlank)
-                            throw MyHostPhoneHttpError(
-                                response.code,
-                                message ?: "My Host bridge 请求失败（${response.code}）",
-                            )
+                            val code = runCatching { JSONObject(wire).optString("error") }.getOrNull()
+                            throw phoneHttpError(response.code, code)
                         }
                         val value = if (wire.isBlank()) JSONObject() else JSONObject(wire)
                         if (continuation.isActive) continuation.resume(value)

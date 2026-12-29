@@ -14,10 +14,10 @@ My Agent Phone `0.2.1-dev` debug APK 已在本机成功构建，并在 API 35 An
 它保留旧包名和签名，并修复更新器按 Release 返回顺序过早停止扫描的问题。
 
 Gradle 入口支持在忽略的 `.local/mobile-toolchain.json` 中指定 `gradleUserHome`；
-SDK、Gradle 缓存和签名均留在仓库外。Android 的 JVM 测试类已编译并通过 JUnit 执行
-27 项（包括 My Host 契约、bridge、adapter 和 enterprise identity 签名测试）。Gradle
-`testDebugUnitTest` 在 Windows 中文长路径下的测试发现器仍可能无法加载测试类；使用本机
-`M:` 短路径映射运行同一源码和同一任务已通过。
+SDK、Gradle 缓存和签名均留在仓库外。当前 Android 启动图标使用 `my_agent_phone.xml`，
+对应网页 `icon.svg`；保留原包名和签名配置。My Host 直连页面采用「添加电脑 → 输入局域网
+HTTPS 地址及电脑确认后的配对码 → 验证配对码」。旧 Bridge 表单仅在调试版中提供。
+当前测试结果与限制见[专项验收](../../docs/acceptance/my-host-phone-completion-audit.md)。
 
 ## 上游工程说明
 
@@ -59,6 +59,10 @@ pnpm exec node scripts/mobile/gradle.mjs :android:assembleDebug :android:assembl
 pnpm build:android
 ANDROID_SERIAL=<dedicated-emulator> MOBILE_PHASE=A1 pnpm test:android
 ```
+
+在 API 35 专用 SDK 模拟器运行 A1，覆盖 My Host 一次性配对页、地址切换清码与授权边界提示。随后在仓库根目录设置相同的 `ANDROID_SERIAL`，运行 `node apps/web/tools/my-host-grant-interop.mjs <My-Host-源码目录> --android` 可单独检查配对、加密存储恢复、发送和原号查单。需要本机 OpenSSL（可设置 `OPENSSL_BIN`）及专用模拟器。验收范围、结果与原始报告见[专项验收](../../docs/acceptance/my-host-phone-completion-audit.md)。
+
+同日 Android Phone grant 多电脑回归通过：每台电脑的授权独立保存并恢复各自 Host 地址和证书凭据；新增授权不会因最后配对电脑的 owner/client 筛选而隐藏此前授权。失败的授权轮换会保留旧 grant。此项由 JVM 测试验证，尚未在真实 Host 或手机上验收。
 
 ## 应用内升级
 

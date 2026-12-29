@@ -1,5 +1,7 @@
 # 双端一致性验收场景与记录规范
 
+2026-12-29 MAP-PHONE-HOST-01：网页双登录、Android 模拟器和本机 My Host 授权处理代码完成隔离联调。覆盖独立配对、重建授权、网页响应丢失后只查原号、撤销网页后 Android 查单成功。下游为模拟执行器。具体报告、指纹和未验收项见[专项验收](my-host-phone-completion-audit.md)。
+
 2026-12-28 MAP-HOST-01：网页的可选首条消息、创建/发送操作回执及未知回执恢复已在本地 Microsoft Edge 自动化中通过 21 个断言，`npm test` 115/115 通过。另有隔离联验：Android acceptance 包与 Edge 访问同一合成 Host/thread，网页丢响应后按原消息号恢复，第二浏览器与撤权访问被拒；使用本地合成模型和临时设备票，不是 My Host 生产桥或实体手机验收。详情见[专项记录](my-host-phone-integration-20261228.md)。
 
 2026-11-27 F17／F31／UI05：辅助共享协议、冷打开反例、规范源码构建/typecheck 与隔离原执行器读取通过；正式冻结增量包保留身份/配对/原执行器，回环及 Tailscale 历史和事件复验。Android 用户确认已能输入、发送按钮可用；本轮没有实际发送模型输入，iOS 未新增验收。见[分层记录与产物指纹](windows-desktop-control-scope-20261127.md)。

@@ -14,7 +14,9 @@ const PhoneAccounts = (() => {
     $('account-banner-label').textContent = `${value.username} · ${value.accessState === 'expired' ? '套餐已到期，联系管理员续期' : value.role === 'admin' ? '管理账户与用户' : near ? `即将到期 ${datetime(value.expiresAt)}` : `有效至 ${datetime(value.expiresAt)}`}`;
     $('account-banner').classList.toggle('expired', value.accessState !== 'active');
     $('open-admin').hidden = value.role !== 'admin'; $('account-delete-section').hidden = value.role === 'admin';
-    const rows = [['账号', value.username], ['状态', value.role === 'admin' ? '管理员' : labels[value.accessState]], ['到期时间', datetime(value.expiresAt)], ['已绑定电脑', `${value.deviceCount} / ${value.deviceLimit}`]];
+    const state = ctx.getState();
+    const devices = state.myHost ? ['此浏览器已配对', `${state.devices.length} 台`] : ['已绑定电脑', `${value.deviceCount} / ${value.deviceLimit}`];
+    const rows = [['账号', value.username], ['状态', value.role === 'admin' ? '管理员' : labels[value.accessState]], ['到期时间', datetime(value.expiresAt)], devices];
     $('account-summary').replaceChildren(...rows.map(([label, text]) => { const row = node('div', 'status-item'); row.append(node('span', '', label), node('span', '', text)); return row; }));
     $('account-service-note').textContent = value.role === 'admin' ? '用户可从首页自行注册。在管理页查看用户、续期或停用账号。' :
       value.accessState === 'expired' ? '套餐已到期。仍可查看自己的缓存、解绑电脑和管理账号；续期后恢复电脑接入与发送。请联系服务管理员续期。' :

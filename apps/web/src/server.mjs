@@ -13,7 +13,7 @@ import { CHUNK_BYTES } from './attachment-common.mjs';
 import { Accounts } from './accounts.mjs';
 import { isIP } from 'node:net';
 import { resultFileRoute, serveResultFile } from './server-results.mjs';
-import { myHostDirectory } from './my-host.mjs';
+import { myHostDirectory, webClientId } from './my-host.mjs';
 import { createMyHostBridge } from './my-host-bridge.mjs';
 
 const sha = s => createHash('sha256').update(s).digest('hex');
@@ -22,8 +22,15 @@ class HttpError extends Error { constructor(status, message) { super(message); t
 
 export function createApp(config) {
   if (!config.agentToken || !config.passwordHash) throw new Error('Missing agent token or password hash');
-  const myHostProvider = config.myHost || (config.myHostBridge ? createMyHostBridge(config.myHostBridge) : null);
   const rootStore = new Store(config.database || resolve(ROOT, '.data', 'cache.sqlite'), config.ownerId || 'personal');
+  const myHostProvider = config.myHost || (config.myHostBridge ? createMyHostBridge({
+    ...config.myHostBridge,
+    secretStore: {
+      get: key => rootStore.getMyHostGrantSecret(key.ownerId, key.clientId, key.grantId),
+      set: (key, value) => rootStore.setMyHostGrantSecret(key.ownerId, key.clientId, key.grantId, value),
+      delete: key => rootStore.deleteMyHostGrantSecret(key.ownerId, key.clientId, key.grantId),
+    },
+  }) : null);
   const accounts = new Accounts(rootStore, config);
   const attachmentManager = new ServerAttachments(rootStore, config.database || resolve(ROOT, '.data', 'cache.sqlite'), config);
   attachmentManager.ready.catch(() => {});
@@ -93,11 +100,16 @@ export function createApp(config) {
   function sessionPayload(session) {
     const account = session && accounts.get(session.owner_id), store = account && rootStore.forOwner(account.id);
     return { authenticated: Boolean(account), csrf: session?.csrf, username: account?.username,
-      primaryDeviceId: store?.primaryDeviceId, account: account ? accounts.public(account) : undefined };
+      primaryDeviceId: myHostProvider ? undefined : store?.primaryDeviceId, account: account ? accounts.public(account) : undefined };
+  }
+  function dropSession(session) {
+    sessions.prepare('DELETE FROM my_host_grant_secrets WHERE owner_id=? AND client_id=?')
+      .run(session.owner_id, webClientId(session.id));
+    sessions.prepare('DELETE FROM sessions WHERE id=?').run(session.id);
   }
   function createSession(account, res, previous) {
     if (previous) {
-      sessions.prepare('DELETE FROM sessions WHERE id=?').run(previous.id);
+      dropSession(previous);
       for (const [stream, listener] of listeners) if (listener.sessionId === previous.id) { stream.end(); listeners.delete(stream); }
     }
     const token = randomBytes(32).toString('base64url'), csrf = randomBytes(24).toString('base64url'), id = sha(token);
@@ -107,6 +119,7 @@ export function createApp(config) {
     return sessionPayload({ id, csrf, owner_id: account.id });
   }
   function revokeSessions(ownerId) {
+    sessions.prepare('DELETE FROM my_host_grant_secrets WHERE owner_id=?').run(ownerId);
     sessions.prepare('DELETE FROM sessions WHERE owner_id=?').run(ownerId);
     for (const [stream, listener] of listeners) if (listener.ownerId === ownerId) { stream.end(); listeners.delete(stream); }
   }
@@ -261,7 +274,7 @@ export function createApp(config) {
         if (!equalSecret(req.headers['x-csrf-token'], session.csrf)) throw new HttpError(403, '登录验证失效，请重新登录');
       }
       if (req.method === 'POST' && url.pathname === '/api/logout') {
-        sessions.prepare('DELETE FROM sessions WHERE id=?').run(session.id);
+        dropSession(session);
         for (const [stream, listener] of listeners) if (listener.sessionId === session.id) { stream.end(); listeners.delete(stream); }
         res.setHeader('Set-Cookie', `${cookieName}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure ? '; Secure' : ''}`);
         json(res, 200, { ok: true }); return;
@@ -328,17 +341,17 @@ export function createApp(config) {
       const cleanupRoute = /^\/api\/devices\/[a-f\d-]+\/(?:revoke|rename)$/i.test(url.pathname);
       if (req.method !== 'GET' && !cleanupRoute) accounts.requireActive(ownerId);
       if (accounts.access(accounts.get(ownerId)) !== 'active') enforceAccount(ownerId, false);
-      if (req.method === 'GET' && url.pathname === '/api/agent-package') {
+      if (!myHostProvider && req.method === 'GET' && url.pathname === '/api/agent-package') {
         headers(res, 'application/zip'); res.setHeader('Content-Disposition', 'attachment; filename="codex-phone-agent.zip"');
         res.end(readFileSync(resolve(ROOT, 'public/downloads/codex-phone-agent.zip'))); return;
       }
-      if (req.method === 'GET' && url.pathname === '/api/connection-guide') {
+      if (!myHostProvider && req.method === 'GET' && url.pathname === '/api/connection-guide') {
         headers(res, 'text/markdown; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="CONNECT-ANOTHER-COMPUTER.md"');
         res.end(readFileSync(resolve(ROOT, 'public/downloads/CONNECT-ANOTHER-COMPUTER.md'))); return;
       }
       // A My Host deployment has its own directory. Never fall through to an
       // account-wide legacy device, cache, pairing code or command on failure.
-      if (myHostProvider && url.pathname !== '/api/devices/events') {
+      if (myHostProvider) {
         accounts.requireActive(ownerId);
         const directory = await myHostDirectory(myHostProvider, ownerId, session.id);
         const current = () => getSession(req)?.id === session.id && accounts.access(accounts.get(ownerId)) === 'active';
@@ -349,9 +362,14 @@ export function createApp(config) {
             myHostCapabilities: directory.capabilities }); return;
         }
         if (req.method === 'POST' && url.pathname === '/api/device-pairings/claim') {
+          limit(pairingAttempts, `claim:${session.id}`, 20, 60000);
           const data = await body(req);
           if (!directory.pair) throw new HttpError(409, '当前 My Host 尚未开放手机配对');
           const result = await directory.pair(data);
+          if (!current()) {
+            dropSession(session);
+            throw new HttpError(403, '登录验证失效，请重新登录');
+          }
           json(res, 201, result); return;
         }
         const device = url.pathname.match(/^\/api\/devices\/([a-f\d-]{36})(\/.*)$/i);
@@ -658,7 +676,7 @@ export function createApp(config) {
       if (!account || account.status !== 'active' || !sessions.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').get(listener.sessionId, Date.now())) { res.end(); listeners.delete(res); }
       else res.write(': keepalive\n\n');
     }
-    sessions.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+    for (const expired of sessions.prepare('SELECT id, owner_id FROM sessions WHERE expires<=?').all(Date.now())) dropSession(expired);
     for (const map of [loginAttempts, pairingAttempts]) for (const [key, item] of map) if (item.until < Date.now()) map.delete(key);
     for (const [key, item] of lateResponses) if (item.expires < Date.now()) lateResponses.delete(key);
   }, 15000);

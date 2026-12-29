@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the launcher mark in sync with apps/web/public/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#254edb"
+        android:pathData="M16,0 H48 A16,16 0,0 1,64 16 V48 A16,16 0,0 1,48 64 H16 A16,16 0,0 1,0 48 V16 A16,16 0,0 1,16 0 Z" />
+    <path android:strokeColor="#f4f6fb" android:strokeWidth="3.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M24,18 L10,32 24,46 M40,18 L54,32 40,46 M35,10 L29,54" />
+</vector>
