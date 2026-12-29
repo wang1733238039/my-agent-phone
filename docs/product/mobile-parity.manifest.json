@@ -26687,6 +26687,17 @@
         "scripts/mobile/android-camera-acceptance.mjs": "6fae227295629eb3dd2ee2afec16b30e32da641fd4e081e793096a6abbd78118",
         "scripts/mobile/android-workspace-ui-acceptance.mjs": "c106aad0ae93903f4596b269677a7c5f6203bb8ceb7be4f5a182d96071853534"
       }
+    },
+    {
+      "id": "mobile-read-ahead-cancellation-checkpoints-20261229",
+      "baseCommit": "0f125e7",
+      "features": [
+        "F69"
+      ],
+      "summary": "仅调整 iOS 桌面建议预读测试：等待实际请求、取消回调和读取状态，保留取消时不重复读取的断言。未改动 iOS 应用或手机端业务逻辑。",
+      "files": {
+        "apps/ios/Tests/DesktopSuggestionReadAheadSmoke.swift": "b2fd7b1b0aded1417c2f095a84cf82639e952a224285a0f3752803abd582d717"
+      }
     }
   ]
 }

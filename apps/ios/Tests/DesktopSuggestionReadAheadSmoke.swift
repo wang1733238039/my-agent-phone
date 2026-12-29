@@ -4,12 +4,10 @@ import CryptoKit
 @MainActor
 private final class ReadAheadProbe {
   var calls = 0
-  var cancelled = 0
   var confirmedScope: DesktopSuggestionScope?
   func fetch(_ scope: DesktopSuggestionScope) async throws -> DesktopSuggestionResponse {
     calls += 1
-    do { try await Task.sleep(for: .milliseconds(100)) }
-    catch { cancelled += 1; throw error }
+    try Task.checkCancellation()
     return DesktopSuggestionResponse(schemaVersion: 1, target: scope.target, threadId: scope.threadId,
       sourceTurnId: scope.sourceTurnId, readOnly: true, suggestion: nil)
   }
@@ -475,28 +473,39 @@ struct DesktopSuggestionReadAheadSmoke {
     try await backgroundCancellationDoesNotReleaseUpstream(a)
     let reader = DesktopSuggestionReadAhead(), probe = ReadAheadProbe()
     reader.prepare(a) { try await probe.fetch(a) }
-    try await Task.sleep(for: .milliseconds(20))
+    try await waitFor { probe.calls == 1 }
     precondition(probe.calls == 1, "Read must start while history is still loading")
     var fallbacks = 0
     let confirmed = try await reader.read(a) { fallbacks += 1; return try await probe.fetch(a) }
     precondition(confirmed.matches(a) && fallbacks == 0 && probe.calls == 1, "Fresh matching history consumes the single request")
 
-    reader.prepare(a) { try await probe.fetch(a) }
-    try await Task.sleep(for: .milliseconds(20))
+    let previous = ProxyReadAhead()
+    reader.prepare(a) { try await previous.fetch() }
+    try await waitFor { previous.calls == 1 }
     let changed = try await reader.read(b) { fallbacks += 1; return try await probe.fetch(b) }
-    precondition(changed.matches(b) && fallbacks == 1 && probe.cancelled == 1, "New source/navigation cancels the candidate and reads its own source")
+    try await waitFor { previous.cancelled == 1 }
+    precondition(changed.matches(b) && fallbacks == 1 && previous.calls == 1 && previous.cancelled == 1,
+      "New source/navigation cancels the candidate and reads its own source")
 
     reader.prepare(a) { throw URLError(.networkConnectionLost) }
     let recovered = try await reader.read(a) { fallbacks += 1; return try await probe.fetch(a) }
     precondition(recovered.matches(a) && fallbacks == 2, "Failed optimization retains the ordinary read path")
 
-    reader.prepare(a) { try await probe.fetch(a) }
-    let cancelled = Task { try await reader.read(a) { fallbacks += 1; return try await probe.fetch(a) } }
-    try await Task.sleep(for: .milliseconds(20))
+    let pending = ProxyReadAhead()
+    reader.prepare(a) { try await pending.fetch() }
+    try await waitFor { pending.calls == 1 }
+    var joined = false
+    let cancelled = Task {
+      joined = true
+      return try await reader.read(a) { fallbacks += 1; return try await probe.fetch(a) }
+    }
+    try await waitFor { joined }
     cancelled.cancel()
+    try await waitFor { pending.cancelled == 1 }
     do { _ = try await cancelled.value; preconditionFailure("Cancelled caller must not receive a response") }
     catch is CancellationError {} catch { preconditionFailure("Unexpected cancellation error: \(error)") }
-    precondition(probe.cancelled == 2 && fallbacks == 2, "Cancellation reaches the request and never triggers a fallback")
+    precondition(pending.calls == 1 && pending.cancelled == 1 && fallbacks == 2,
+      "Cancellation reaches the request and never triggers a fallback")
 
     // Wait for a real in-flight request and its cancellation callback. Neither
     // is guaranteed to run within a fixed 20 ms window on a busy simulator.
@@ -517,13 +526,17 @@ struct DesktopSuggestionReadAheadSmoke {
     reader.prepare(a, onReady: { scope, result in
       if probe.confirmedScope == scope { live.seed(result, for: scope) }
     }) { response }
-    try await Task.sleep(for: .milliseconds(20))
+    try await waitFor { reader.completed(for: a) != nil }
     precondition(live.suggestion == nil, "A candidate response cannot display before fresh history confirms it")
     probe.confirmedScope = a
     live.seed(reader.completed(for: a)!, for: a)
     precondition(live.visibleSuggestion(for: a) == value, "A confirmed completed response publishes without waiting for a view task")
-    let resumed = Task { await live.read(a) { fallbacks += 1; return response } }
-    try await Task.sleep(for: .milliseconds(20))
+    var viewStarted = false
+    let resumed = Task {
+      viewStarted = true
+      await live.read(a) { fallbacks += 1; return response }
+    }
+    try await waitFor { viewStarted }
     precondition(fallbacks == 2, "The later view task must reuse the confirmed value")
     resumed.cancel(); await resumed.value
     let obsoleteView = Task { await live.read(nil) { response } }
