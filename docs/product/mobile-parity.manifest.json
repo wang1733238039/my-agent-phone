@@ -26710,6 +26710,18 @@
       "files": {
         "scripts/attachment-download-native-smoke.mjs": "bf1643673f9480c6e8a87ca1b13f260c0491ccb30489a0873f14b8224338c6bb"
       }
+    },
+    {
+      "id": "mobile-attachment-build-before-simulator-20261229",
+      "baseCommit": "a5629fe",
+      "features": [
+        "F19",
+        "F32"
+      ],
+      "summary": "附件回归先构建共享模块再启动模拟器，首次构建上限十分钟。原生测试执行上限与附件断言保持不变，不改动应用。",
+      "files": {
+        "scripts/attachment-download-native-smoke.mjs": "87afad4b352a2219a3f50453ea891a2fc2221d45e4e6c759971a2ec22fce82e4"
+      }
     }
   ]
 }

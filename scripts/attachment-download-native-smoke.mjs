@@ -260,6 +260,17 @@ ${downloads}
     binary = join(directory, 'check');
   await writeFile(file, swift, { mode: 0o600 });
   // Execute the actual shared identity facade, not a fixture reimplementation.
+  // Link before starting the simulator so a cold Kotlin/Native build doesn't
+  // compete with first-boot services or leave a simulator running if it fails.
+  const arm = process.arch === 'arm64';
+  await execute(
+    process.execPath,
+    [
+      'scripts/mobile/gradle.mjs',
+      ':mobile-core:linkDebugFramework' + (arm ? 'IosSimulatorArm64' : 'IosX64'),
+    ],
+    { timeout: 600000 },
+  );
   const devices = JSON.parse(
     (await execute('xcrun', ['simctl', 'list', 'devices', 'available', '--json'])).stdout,
   ).devices;
@@ -293,15 +304,6 @@ ${downloads}
     // A fresh simulator can spend over two minutes on system data migration in CI.
     await execute('xcrun', ['simctl', 'bootstatus', simulator, '-b'], { timeout: 300000 });
   }
-  const arm = process.arch === 'arm64';
-  await execute(
-    process.execPath,
-    [
-      'scripts/mobile/gradle.mjs',
-      ':mobile-core:linkDebugFramework' + (arm ? 'IosSimulatorArm64' : 'IosX64'),
-    ],
-    { timeout: 180000 },
-  );
   const sdk = (
     await execute('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-path'])
   ).stdout.trim();
