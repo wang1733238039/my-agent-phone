@@ -290,7 +290,8 @@ ${downloads}
     ).stdout.trim();
     simulator = ownedSimulator;
     await execute('xcrun', ['simctl', 'boot', simulator]);
-    await execute('xcrun', ['simctl', 'bootstatus', simulator, '-b'], { timeout: 120000 });
+    // A fresh simulator can spend over two minutes on system data migration in CI.
+    await execute('xcrun', ['simctl', 'bootstatus', simulator, '-b'], { timeout: 300000 });
   }
   const arm = process.arch === 'arm64';
   await execute(

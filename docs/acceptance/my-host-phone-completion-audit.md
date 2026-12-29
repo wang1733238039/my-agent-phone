@@ -17,6 +17,8 @@
 | 网页表单 | 本地 DOM 场景通过 | 加载实际 HTML/JS，模拟接口；错误提示、关闭清码、重复点击、配对后不可读取及禁用新建。本次未连上 Edge，未做本版视觉或触屏验收 |
 | 仅网页联调 | 通过，执行器收到 1 条 | 两个独立 HTTP 登录会话、配对与改名、SQLite 重启恢复、回执查询、撤权、退出 |
 | 网页与 Android 联调 | 原生专项 1/1，执行器共收到 2 条 | 同一合成电脑和会话，两端各提交一次。真实 My Host 源码处理授权和查单，执行器为模拟程序 |
+| My Host 授权与本机 HTTP 测试 | 11/11，无跳过 | 在 `5773600` 工作树（含 Phone 草稿）将 Host Agent 隔离编译。生成的 16 个 JS 文件分别与实际测试所用文件一致；测试前后核对源码、测试和产物摘要。模拟桌面执行，不代表主线已发布 |
+| 网页服务 → My Host `runtime-server` | 1/1，模拟桌面收到 1 次提交 | 两个真实本机 HTTP 服务，临时数据库和模拟桌面。回复丢失返回 202，网页服务重启后用原编号 GET 200 查回原 `turnId`，撤权后 GET 410。仍由网页服务端适配器指定合成会话 |
 | 本地全仓 `pnpm check` | Windows 未跑完 | Windows 拒绝 `scripts/file-transfers-smoke.mjs:98` 创建符号链接（`EPERM`），后续串行步骤未执行。未改系统权限或跳过该断言。日志 `.local/phone-check-full.log` |
 
 ## 联调证据如何解释
@@ -37,8 +39,9 @@
 - debug APK SHA-256：`84164ed31a3a9aacf552b44d9902d676b17b6cfda7c73cff39bc387207b83014`；测试 APK SHA-256：`ff2380c580243181a02fd70828b57dd00ae91b5b812cce15d0f81d8c2da5bb12`。
 - 网页：`.local/mobile-acceptance/phone-grant/1798530602617.json`；网页与 Android：`.local/mobile-acceptance/phone-grant/1798532280749.json`。后者已从模拟器读取两个已安装 APK 的摘要，与上述构建文件一致。
 - Android 单元测试 XML：`.build/native/android/test-results/testDebugUnitTest/`。网页测试：`.local/map-web-receipts.log`。本地 DOM 辅助验证：`.local/phone-dom/check.mjs`。
+- 追加验证：`.local/mobile-acceptance/host-phone-5773600.json`、`.local/mobile-acceptance/web-host-http-b61c6c4.json`。本地 HTTP 补测使用 My Host 原生测试的隔离运行环境和网页联调脚本的浏览器会话断言，将 `exchange` 注入替换为实际回环地址。没有访问个人桌面或茄子服务器。
 
-历史参考：[12 月 28 日隔离测试](my-host-phone-integration-20261228.md)使用旧合成通道。My Host 自有两份测试曾在本机 `dist` 和模拟执行器下通过 11 项，未建立该构建与当前源码的一一对应。以上均不计为本次正式链路验收。
+历史参考：[12 月 28 日隔离测试](my-host-phone-integration-20261228.md)使用旧合成通道，不计为本次正式链路验收。
 
 ## 剩余验收条件
 
@@ -51,4 +54,4 @@
 
 My Host 暂无冻结版本及上述接口交付日期。网页登录只验证本地账号，Android 尚无统一账号登录。不能据当前隔离结果宣布新系统已可日常使用。
 
-GitHub 全仓检查在 `d6cbbf1` 和 `0f125e7` 分别停在 `DesktopSuggestionReadAheadSmoke.swift` 的离开页面取消、调用方取消两个场景。仅调整测试同步条件，等到请求启动、收到取消回调后再判断，保留不重复读取的断言。iOS 应用保持原状；macOS 结果以相应提交的 CI 为准。
+GitHub 全仓检查在 `d6cbbf1` 和 `0f125e7` 分别停在 `DesktopSuggestionReadAheadSmoke.swift` 的离开页面取消、调用方取消两个场景。改为等待请求启动和取消回调，保留不重复读取的断言。`b61c6c4` 的 [macOS 检查](https://github.com/wang1733238039/my-agent-phone/actions/runs/52483112605/job/162362378813)已通过该组测试和文件传输测试，之后在附件用例新建的模拟器首次启动时超时。系统数据迁移已耗时超过原 120 秒等待窗口，现仅将新建模拟器启动上限调到 300 秒。iOS 应用保持原状，全仓结果以相应提交的 CI 为准。

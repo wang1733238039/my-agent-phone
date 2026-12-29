@@ -26698,6 +26698,18 @@
       "files": {
         "apps/ios/Tests/DesktopSuggestionReadAheadSmoke.swift": "b2fd7b1b0aded1417c2f095a84cf82639e952a224285a0f3752803abd582d717"
       }
+    },
+    {
+      "id": "mobile-attachment-simulator-first-boot-20261229",
+      "baseCommit": "b61c6c4",
+      "features": [
+        "F19",
+        "F32"
+      ],
+      "summary": "附件回归脚本为新建 iOS 模拟器预留最多五分钟完成首次系统迁移。仅修改启动等待上限，未修改应用、附件断言或执行超时。",
+      "files": {
+        "scripts/attachment-download-native-smoke.mjs": "bf1643673f9480c6e8a87ca1b13f260c0491ccb30489a0873f14b8224338c6bb"
+      }
     }
   ]
 }
