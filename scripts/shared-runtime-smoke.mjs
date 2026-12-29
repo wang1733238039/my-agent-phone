@@ -402,7 +402,11 @@ try {
   const allowed = join(directory, 'allowed');
   await mkdir(allowed);
   const capabilityFile = join(directory, 'fixture-capability');
-  writePrivateFileSync(capabilityFile, 'fixture-capability-token-for-window-tests', { flag: 'wx' });
+  // The authenticated transport rejects group/other bits even under a normal POSIX umask.
+  writePrivateFileSync(capabilityFile, 'fixture-capability-token-for-window-tests', {
+    flag: 'wx',
+    mode: 0o600,
+  });
   desktop = new RuntimeSession({
     directory: join(directory, 'original-desktop'),
     root: allowed,
@@ -413,6 +417,7 @@ try {
     sharedDesktopOriginal: true,
   });
   await desktop.connect();
+  assert.equal(desktop.ready, true, 'The authenticated fixture must connect before testing scope');
   await assert.rejects(desktop.refreshHistory('outside-catalog', undefined, true), { status: 403 });
   await desktop.workspace();
   await assert.rejects(desktop.refreshHistory('outside-unlisted', undefined, true), {

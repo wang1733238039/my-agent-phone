@@ -26734,6 +26734,18 @@
         "scripts/fixtures/desktop-ipc-transport.mjs": "93aa5aecefe6814e3206f8f97d865b13f7e9502655538ad79f241356d5e4b4c6",
         "scripts/large-conversation-sync-smoke.mjs": "7df030b8d29f5bef0e87b4c69d913e5e399eb45ee28ad84e66abf8b86ef47802"
       }
+    },
+    {
+      "id": "shared-history-fixture-private-mode-20261229",
+      "baseCommit": "71697be",
+      "features": [
+        "F17",
+        "F31"
+      ],
+      "summary": "旧共享运行时回归测试显式以仅本人可读写的权限创建临时测试凭据，在读取项目范围断言前验证连接就绪。未改动应用、Host 或真实授权规则。",
+      "files": {
+        "scripts/shared-runtime-smoke.mjs": "7eff765a218de9d0adb6087e2ff3c797242dfd18d7a5828fa7985b571afc0707"
+      }
     }
   ]
 }

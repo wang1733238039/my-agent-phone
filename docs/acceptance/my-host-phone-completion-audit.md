@@ -61,3 +61,5 @@ GitHub 全仓检查在 `d6cbbf1` 和 `0f125e7` 分别停在 `DesktopSuggestionRe
 `a5629fe` 的 [macOS 复测](https://github.com/wang1733238039/my-agent-phone/actions/runs/52485617284/job/162370726092)已通过模拟器启动，之后在共享模块 `linkDebugFrameworkIosSimulatorArm64` 构建时被 180 秒限制中断，未执行附件断言。脚本改为先构建再启动模拟器，首次构建最多等待 600 秒；原生用例执行时间和断言未改。
 
 `1d1c2ce` 的 [macOS 检查](https://github.com/wang1733238039/my-agent-phone/actions/runs/52490943787/job/162388637064)已执行并通过上述预读、文件传输和原生附件测试。随后旧桌面长对话测试误把上游 100 条批次当成手机的 15 条显示窗口。现保留真实的 15 条分页，沿游标核对两个读取者前后取得的全部 300 条消息 ID 和正文。Windows 测试为临时模拟端点提供专属安装信息，该项已通过（`.local/phone-large-fixed.log`）。另跑 `desktop-ipc-smoke.mjs` 时系统临时目录曾拒绝替换文件，换用独立测试目录后运行至第 2683 行创建符号链接被拒（`EPERM`），未跳过校验。上述历史读取均为合成数据，不属于 My Host Phone 授权读取。
+
+`71697be` 的 [macOS 检查](https://github.com/wang1733238039/my-agent-phone/actions/runs/52495077287/job/162402601779)已通过前述长对话和桌面通信场景。后续 `shared-runtime-smoke.mjs` 在校验项目范围前发现模拟运行时未连接（503，而非预期的 403）。该测试在 Windows 通过，原脚本创建的临时认证文件在 POSIX 下依赖系统默认权限，未明确满足传输要求。现按 `0600` 创建并显式检查连接就绪，保留原有 403 校验；未修改任何生产授权逻辑。独立 iOS 构建因 GitHub 无可用机器而取消。
