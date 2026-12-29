@@ -26722,6 +26722,18 @@
       "files": {
         "scripts/attachment-download-native-smoke.mjs": "87afad4b352a2219a3f50453ea891a2fc2221d45e4e6c759971a2ec22fce82e4"
       }
+    },
+    {
+      "id": "mobile-history-two-reader-window-regression-20261229",
+      "baseCommit": "1d1c2ce",
+      "features": [
+        "F17"
+      ],
+      "summary": "按现有每页 15 条的手机历史窗口检验上游每批 100 条的分页，跨两个读取者校验全部 300 条的顺序、正文、唯一性与结束边界。Windows 测试仅为已登记的模拟通信端点提供安装信息，不修改生产读取逻辑。",
+      "files": {
+        "scripts/fixtures/desktop-ipc-transport.mjs": "93aa5aecefe6814e3206f8f97d865b13f7e9502655538ad79f241356d5e4b4c6",
+        "scripts/large-conversation-sync-smoke.mjs": "7df030b8d29f5bef0e87b4c69d913e5e399eb45ee28ad84e66abf8b86ef47802"
+      }
     }
   ]
 }

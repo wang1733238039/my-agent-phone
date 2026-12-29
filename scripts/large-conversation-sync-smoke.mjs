@@ -579,11 +579,30 @@ try {
   Date.now = () => realNow() + clockOffset;
   try {
     const tip = await session.refreshHistory(pagedId, undefined, true);
-    assert.deepEqual(
-      tip.messages.map((m) => m.id),
-      pagedMessages.slice(200).map((m) => m.id),
-    );
-    assert.equal(tip.nextCursor, rawFirst);
+    const windowSize = 15;
+    // Walk actual mobile cursors to the upstream boundary. The desktop returns
+    // 100 items per read, but a phone sees at most 15 of them at a time.
+    const visited = new Set();
+    async function collect(first, start, end, boundary) {
+      const result = [];
+      let page = first;
+      for (;;) {
+        const remaining = end - start - result.length;
+        assert(remaining > 0, 'Pagination must stop at the expected boundary');
+        assert.equal(page.messages.length, Math.min(windowSize, remaining));
+        assert(Buffer.byteLength(JSON.stringify(page.messages)) <= 2 * 1024 * 1024);
+        result.unshift(...page.messages);
+        if (page.nextCursor === boundary) break;
+        assert(page.nextCursor && !visited.has(page.nextCursor), 'Missing or repeated page cursor');
+        visited.add(page.nextCursor);
+        page = await session.refreshHistory(pagedId, page.nextCursor, true);
+        assert.equal(page.historyWindow.kind, 'earlier');
+      }
+      const identify = ({ id, text }) => ({ id, text });
+      assert.deepEqual(result.map(identify), pagedMessages.slice(start, end).map(identify));
+      return result;
+    }
+    const newest = await collect(tip, 200, 300, rawFirst);
     assert.equal(tip.synchronization.state, 'history');
     assert.equal(tip.runtime.state, 'unknown');
     assert.equal(tip.runtime.canControl, false);
@@ -594,38 +613,14 @@ try {
     clockOffset = 11_000;
     assert.equal(session.history(pagedId, true).synchronization.state, 'unavailable');
     const earlier = await session.refreshHistory(pagedId, rawFirst, true);
-    assert.deepEqual(
-      earlier.messages.map((m) => m.id),
-      pagedMessages.slice(100, 200).map((m) => m.id),
-    );
-    assert.deepEqual(
-      earlier.messages.map((m) => m.text),
-      pagedMessages.slice(100, 200).map((m) => m.text),
-    );
     assert.equal(earlier.historyWindow.kind, 'earlier');
     assert.equal(earlier.synchronization.state, 'history');
     assert(earlier.synchronization.checkedAt);
     assert.notEqual(earlier.synchronization.checkedAt, tip.synchronization.checkedAt);
     assert.equal(earlier.runtime.state, 'unknown');
     assert.equal(earlier.runtime.canControl, false);
-    const previous = [...earlier.messages];
-    const visited = new Set();
-    let pageCursor = earlier.nextCursor;
-    while (pageCursor) {
-      assert(!visited.has(pageCursor), 'Pagination must not repeat a cursor');
-      visited.add(pageCursor);
-      assert(visited.size <= 4, 'Pagination must reach the oldest page');
-      const page = await session.refreshHistory(pagedId, pageCursor, true);
-      assert(page.messages.length <= 100);
-      assert(Buffer.byteLength(JSON.stringify(page.messages)) <= 2 * 1024 * 1024);
-      previous.unshift(...page.messages);
-      pageCursor = page.nextCursor;
-    }
-    assert.deepEqual(
-      previous.map((m) => m.id),
-      pagedMessages.slice(0, 200).map((m) => m.id),
-    );
-    assert.equal(new Set(previous.map((m) => m.id)).size, 200);
+    const previous = await collect(earlier, 0, 200, null);
+    assert.equal(new Set([...previous, ...newest].map((m) => m.id)).size, pagedMessages.length);
     clockOffset = 22_000;
     assert.equal(session.history(pagedId, true).synchronization.state, 'unavailable');
     const freshTip = await session.refreshHistory(pagedId, undefined, true);

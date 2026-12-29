@@ -59,3 +59,5 @@ My Host 暂无冻结版本及上述接口交付日期。网页登录只验证本
 GitHub 全仓检查在 `d6cbbf1` 和 `0f125e7` 分别停在 `DesktopSuggestionReadAheadSmoke.swift` 的离开页面取消、调用方取消两个场景。改为等待请求启动和取消回调，保留不重复读取的断言。`b61c6c4` 的 [macOS 检查](https://github.com/wang1733238039/my-agent-phone/actions/runs/52483112605/job/162362378813)已通过该组测试和文件传输测试，之后在附件用例新建的模拟器首次启动时超时。系统数据迁移已耗时超过原 120 秒等待窗口，现仅将新建模拟器启动上限调到 300 秒。iOS 应用保持原状，全仓结果以相应提交的 CI 为准。
 
 `a5629fe` 的 [macOS 复测](https://github.com/wang1733238039/my-agent-phone/actions/runs/52485617284/job/162370726092)已通过模拟器启动，之后在共享模块 `linkDebugFrameworkIosSimulatorArm64` 构建时被 180 秒限制中断，未执行附件断言。脚本改为先构建再启动模拟器，首次构建最多等待 600 秒；原生用例执行时间和断言未改。
+
+`1d1c2ce` 的 [macOS 检查](https://github.com/wang1733238039/my-agent-phone/actions/runs/52490943787/job/162388637064)已执行并通过上述预读、文件传输和原生附件测试。随后旧桌面长对话测试误把上游 100 条批次当成手机的 15 条显示窗口。现保留真实的 15 条分页，沿游标核对两个读取者前后取得的全部 300 条消息 ID 和正文。Windows 测试为临时模拟端点提供专属安装信息，该项已通过（`.local/phone-large-fixed.log`）。另跑 `desktop-ipc-smoke.mjs` 时系统临时目录曾拒绝替换文件，换用独立测试目录后运行至第 2683 行创建符号链接被拒（`EPERM`），未跳过校验。上述历史读取均为合成数据，不属于 My Host Phone 授权读取。

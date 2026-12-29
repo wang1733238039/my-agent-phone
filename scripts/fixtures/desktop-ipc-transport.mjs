@@ -22,7 +22,6 @@ if (windows) {
   const shim = `export * from ${JSON.stringify(platformUrl)};
 export {
   fixtureWindowsPipe as windowsDesktopPipe,
-  loadFixtureWindowsDesktop as loadWindowsDesktop,
   openFixtureWindowsPipe as openWindowsDesktopPipe
 } from ${JSON.stringify(import.meta.url)};`;
   const shimUrl = `data:text/javascript,${encodeURIComponent(shim)}`;
@@ -70,10 +69,6 @@ function identity(address) {
   return value;
 }
 
-export function loadFixtureWindowsDesktop(config) {
-  return { archive: { version: '26.928.20755' }, identity: identity(config) };
-}
-
 export async function openFixtureWindowsPipe(value) {
   const address = identities.get(value);
   requireFixture(address);
@@ -104,5 +99,19 @@ export function prepareDesktopFixtureIpc(ipc) {
 
 export function prepareDesktopFixtureRuntime(runtime) {
   prepareDesktopFixtureIpc(runtime.ipc);
-  if (windows) runtime.options.windowsDesktopConfig = runtime.ipc.path;
+  if (windows) {
+    // Discovery now belongs to DesktopInstallation, not DesktopIpc. Give only
+    // this synthetic runtime its registered fixture identity, never a real pipe.
+    const address = runtime.ipc.path;
+    runtime.installation.resolve = async () => {
+      requireFixture(address);
+      assert.equal(runtime.ipc.path, address);
+      return {
+        executable: runtime.options.executable ?? 'fixture-only',
+        version: '26.928.20755',
+        generation: address,
+        windows: { identity: identity(address) },
+      };
+    };
+  }
 }
