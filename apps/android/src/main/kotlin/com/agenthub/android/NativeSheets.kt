@@ -67,7 +67,7 @@ import androidx.compose.foundation.text.KeyboardOptions
         BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactConnectionKeyboard=page=="add"&&(maxHeight<480.dp||WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)>0)
         Column(Modifier.fillMaxWidth().fillMaxHeight(if(compactConnectionKeyboard)1f else .9f).testTag("sheet-$page")) {
-            val title=t.tr(when(page) { "file-transfers"->"文件互传"; "migration"->"安全迁移"; "chat-notifications"->"通知"; "voice"->"语音输入"; "ai-sharing", "ai-sharing-settings"->"AI 数据共享"; "settings"->"设置"; "update"->"应用更新"; "language"->"语言"; "clients"->"客户端"; "add"->if(editing==null) "添加客户端" else "编辑客户端"; "add-project"->"添加项目"; "projects"->"选择项目"; "generation"->"模型、推理与权限"; "reply-records"->"发送记录"; "chat-search"->"在聊天中查找"; "archived-chats"->"已归档对话"; "workspace-archive"->"批量归档对话"; "external-attachments"->"来自其他应用的附件"; else->"外观" })
+            val title=t.tr(when(page) { "file-transfers"->"文件互传"; "migration"->"安全迁移"; "chat-notifications"->"通知"; "voice"->"语音输入"; "ai-sharing", "ai-sharing-settings"->"AI 数据共享"; "settings"->"设置"; "update"->"应用更新"; "language"->"语言"; "clients"->"客户端"; "add"->if(editing==null) "添加电脑" else "编辑客户端"; "add-project"->"添加项目"; "projects"->"选择项目"; "generation"->"模型、推理与权限"; "reply-records"->"发送记录"; "chat-search"->"在聊天中查找"; "archived-chats"->"已归档对话"; "workspace-archive"->"批量归档对话"; "external-attachments"->"来自其他应用的附件"; else->"外观" })
             val back=page in listOf("appearance","update","language","ai-sharing-settings","voice","chat-notifications","migration")
             val action=t.tr(if(page=="external-attachments") "稍后添加" else if(page=="ai-sharing" || page=="projects" || page=="add" && editing==null) "取消" else "完成")
             val titleStyle=LocalTextStyle.current.copy(fontSize=17.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold)
@@ -132,7 +132,7 @@ import androidx.compose.foundation.text.KeyboardOptions
         GroupTitle(t.tr("连接"))
         GroupCard {
             SettingsRow(t.tr("客户端"),t.tr("%@ 个",session.clients.size),"settings-clients",icon="laptop") { navigate("clients") }
-            SettingsRow(t.tr("添加客户端"),"","settings-add-client",icon="plus") { navigate("add") }
+            SettingsRow(t.tr("添加电脑"),"","settings-add-client",icon="plus") { navigate("add") }
         }
         GroupTitle(t.tr("外观"))
         GroupCard { SettingsRow(t.tr("外观"),t.tr(when(session.appearance) { "light"->"浅色"; "dark"->"深色"; else->"跟随系统" }),"settings-appearance") { navigate("appearance") } }
@@ -285,7 +285,7 @@ private fun languageTitle(value: String,t: NativeL10n)=when(NativeAppLanguage.fr
                     if(!client.isDemo) Column { TextButton(onClick={ edit(client) },modifier=Modifier.testTag("edit-client-${client.id}")) { Text(productText("编辑")) }; TextButton(onClick={ removing=client },modifier=Modifier.testTag("remove-client-${client.id}")) { Text(productText("移除"),color=MaterialTheme.colorScheme.error) } }
                 }
             }
-            SettingsRow(productText("添加客户端"),"","add-client",icon="plus") { navigate("add") }
+            SettingsRow(productText("添加电脑"),"","add-client",icon="plus") { navigate("add") }
         }
     }
     removing?.let { client -> AlertDialog(onDismissRequest={ removing=null },title={ Text(productText("移除连接")) },text={ Text(productText("移除 %@ 的连接？电脑上的项目和对话会保留。",client.name)) },confirmButton={ TextButton(onClick={ session.removeClient(client.id); removing=null },modifier=Modifier.testTag("confirm-remove-client")) { Text(productText("移除连接"),color=MaterialTheme.colorScheme.error) } },dismissButton={ TextButton(onClick={ removing=null }) { Text(productText("取消")) } }) }

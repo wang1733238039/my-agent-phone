@@ -87,3 +87,5 @@ node apps/web/tools/my-host-grant-interop.mjs "<My Host checkout>" --android
 ```
 
 默认仅本机网页服务和授权处理代码；`--android` 另启临时 HTTPS 回环，使用独立证书、临时数据和专用模拟器。两个模式均模拟实际消息执行，不访问个人桌面聊天。
+
+扩展回归：专用模拟器连接虚拟 Wi-Fi，确保 `openssl` 在 PATH，设置 `MOBILE_PHASE=A3` 且不设置 `ANDROID_REAL_HISTORY`，再运行 `pnpm test:android`。A3 包含 A1、共享状态及旧通道的合成历史与发现用例；其读取结果不代表 My Host Phone 已开放目录。

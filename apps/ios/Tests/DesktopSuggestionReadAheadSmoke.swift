@@ -498,11 +498,15 @@ struct DesktopSuggestionReadAheadSmoke {
     catch is CancellationError {} catch { preconditionFailure("Unexpected cancellation error: \(error)") }
     precondition(probe.cancelled == 2 && fallbacks == 2, "Cancellation reaches the request and never triggers a fallback")
 
-    reader.prepare(a) { try await probe.fetch(a) }
-    try await Task.sleep(for: .milliseconds(20))
+    // Wait for a real in-flight request and its cancellation callback. Neither
+    // is guaranteed to run within a fixed 20 ms window on a busy simulator.
+    let navigation = ProxyReadAhead()
+    reader.prepare(a) { try await navigation.fetch() }
+    try await waitFor { navigation.calls == 1 }
     reader.cancel()
-    try await Task.sleep(for: .milliseconds(20))
-    precondition(probe.cancelled == 3, "Leaving the navigation cancels outstanding work")
+    try await waitFor { navigation.cancelled == 1 }
+    precondition(navigation.calls == 1 && navigation.cancelled == 1,
+      "Leaving the navigation cancels outstanding work")
     let live = DesktopSuggestionReader()
     let text = "existing native suggestion"
     let value = DesktopSuggestion(id: "native", text: text,

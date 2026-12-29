@@ -125,8 +125,8 @@ try {
     'user-fixed',
   );
   call('shell', 'am', 'start', '-W', '-n', pkg + '/com.agenthub.android.MainActivity');
-  await click((n) => n.text === '添加客户端');
-  if (easyWorkDevice) await click((n) => n.text === 'EasyWork');
+  await click((n) => n.text === '添加电脑');
+  await click((n) => n.text === (easyWorkDevice ? 'EasyWork' : 'Codex'));
   await click((n) => n.text === '连接方式');
   await click((n) => n.text === '扫码连接');
   await click((n) => n.text === '扫描电脑二维码');

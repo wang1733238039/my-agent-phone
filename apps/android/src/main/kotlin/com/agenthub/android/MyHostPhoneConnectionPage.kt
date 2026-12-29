@@ -64,7 +64,7 @@ internal fun MyHostPhoneConnectionPage(
             .fillMaxWidth()
             .testTag("my-host-phone-page"),
     ) {
-        GroupTitle("添加电脑")
+        GroupTitle("局域网配对")
         Text(
             "账号登录和电脑授权分开。请在电脑上为 Android 确认一次性配对码，即使网页已配对，这里也要重新验证。",
             Modifier.padding(horizontal = 32.dp, vertical = 10.dp),

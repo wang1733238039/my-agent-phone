@@ -57,6 +57,7 @@ class MobileFoundationTest {
     @Test fun initialNativeScreenAndEmptyComposer() {
         ui.onNodeWithTag("onboarding").assertExists()
         ui.onNodeWithText("把电脑上的工作带在身边").assertIsDisplayed()
+        ui.onNodeWithTag("onboarding-add").assertTextEquals("添加电脑")
         shot("onboarding-light")
         demo()
         ui.onNodeWithTag("message-input").assertIsDisplayed()
@@ -65,10 +66,9 @@ class MobileFoundationTest {
     }
 
     @Test fun myHostConnectionEntryShowsTheUnfinishedAccountAndPairingBoundary() {
-        ui.onNodeWithTag("chat-menu").performClick()
-        ui.onNodeWithTag("open-settings").performClick()
-        ui.onNodeWithTag("settings-add-client").performScrollTo().performClick()
-        ui.onNodeWithTag("agent-provider-my-host-phone").performClick()
+        ui.onNodeWithTag("onboarding-add").performClick()
+        ui.onNodeWithTag("agent-provider-my-host-phone").assertIsSelected()
+        ui.onNodeWithTag("sheet-title").assertTextEquals("添加电脑")
         ui.onNodeWithTag("my-host-phone-page").assertExists()
         ui.onNodeWithTag("my-host-phone-direct-url").assertExists()
         ui.onNodeWithTag("my-host-phone-direct-code").assertExists()
@@ -76,6 +76,10 @@ class MobileFoundationTest {
         ui.onNodeWithText("请在电脑上为 Android 确认一次性配对码", substring = true).assertExists()
         ui.onNodeWithText("账号登录和电脑授权分开", substring = true).assertExists()
         ui.onNodeWithTag("my-host-bridge-token").assertDoesNotExist()
+        shot("my-host-pairing")
+        ui.onNodeWithTag("agent-provider-codex").performClick()
+        ui.onNodeWithTag("codex-connection-method").assertExists()
+        ui.onNodeWithTag("agent-provider-my-host-phone").performClick()
         ui.onNodeWithTag("my-host-phone-direct-url").performTextInput("https://192.168.1.20")
         ui.onNodeWithTag("my-host-phone-direct-pair").assertIsNotEnabled()
         ui.onNodeWithTag("my-host-phone-direct-code").performTextInput("EXAMPLE")

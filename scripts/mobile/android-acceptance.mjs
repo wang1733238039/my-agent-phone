@@ -25,7 +25,7 @@ assert(
 );
 const realReadPath = process.env.ANDROID_REAL_HISTORY;
 assert(!realReadPath || phase === 'A3');
-const expectedTests = realReadPath ? 1 : phase === 'A3' ? 44 : phase === 'A2' ? 15 : 6;
+const expectedTests = realReadPath ? 1 : phase === 'A3' ? 47 : phase === 'A2' ? 17 : 6;
 const testClasses = realReadPath
   ? 'com.agenthub.android.MobileRealReadTest'
   : phase === 'A3'

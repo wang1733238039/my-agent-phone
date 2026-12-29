@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -45,7 +46,12 @@ class MobileReadTest {
     }
     private fun main(block: suspend () -> Unit)=runBlocking { withContext(Dispatchers.Main) { block() } }
     private fun connect() { main { session.connect("合成历史电脑",endpoint,"") }; ui.waitUntil(10_000) { session.hasClient && !session.loading }; hideKeyboard() }
-    private fun demo() { ui.onNodeWithTag("chat-menu").performClick(); ui.onNodeWithTag("open-settings").performClick(); ui.onNodeWithTag("settings-demo-toggle").performClick(); ui.onNodeWithTag("settings-done").performClick() }
+    private fun demo() {
+        ui.onNodeWithTag("chat-menu").performClick()
+        ui.onNodeWithTag("open-settings").performClick()
+        ui.onNodeWithTag("settings-demo-toggle").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithTag("settings-done").performClick()
+    }
     private fun shot(name: String) {
         ui.waitForIdle(); val i=InstrumentationRegistry.getInstrumentation(); i.waitForIdleSync(); i.uiAutomation.waitForIdle(200,5_000)
         awaitWindowFrames()
@@ -66,7 +72,7 @@ class MobileReadTest {
         ui.waitUntil(10_000) { ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())!=true }
         ui.waitForIdle()
     }
-    private fun manualMethod() { ui.onNodeWithTag("codex-connection-method").performClick(); ui.onNodeWithTag("codex-method-手动连接").performClick() }
+    private fun manualMethod() { ui.onNodeWithTag("agent-provider-codex").performClick(); ui.onNodeWithTag("codex-connection-method").performClick(); ui.onNodeWithTag("codex-method-手动连接").performClick() }
 
     @Test fun drawerSearchFoldAndStatusIndicators() {
         demo(); ui.onNodeWithTag("open-sidebar").performClick()
@@ -296,20 +302,28 @@ class MobileReadTest {
         val original=(0 until 125).map { MobileMessage("pull-$it",if(it%2==0) "user" else "assistant","第 $it 条合成消息","completed",runId="pull-run-${it/2}") }
         ui.runOnIdle { session.installAcceptanceHistory(original) }
         val list=ui.onNodeWithTag("message-list")
-        list.performScrollToNode(hasTestTag("message-pull-115"))
+        // A visible row need not be at the top. Force a non-zero scroll
+        // position so the first gesture tests a pull starting away from it.
+        list.performScrollToIndex(6)
+        list.assert(SemanticsMatcher("History starts away from the top") {
+            it.config[SemanticsProperties.VerticalScrollAxisRange].value()>0f
+        })
         list.performTouchInput { swipe(Offset(width*.5f,height*.25f),Offset(width*.5f,height*.7f),400) }
-        assertEquals(15,session.visibleMessageLimit)
+        assertEquals("A pull starting below the top must not load",15,session.visibleMessageLimit)
         list.performScrollToIndex(0)
-        list.assert(SemanticsMatcher("History is at the actual top") { it.config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value()==0f })
-        list.performTouchInput { swipe(Offset(width*.5f,10f),Offset(width*.5f,35f),400) }
-        assertEquals(15,session.visibleMessageLimit)
+        list.assert(SemanticsMatcher("History is at the actual top") { it.config[SemanticsProperties.VerticalScrollAxisRange].value()==0f })
+        list.performTouchInput { swipe(Offset(width*.5f,height*.3f),Offset(width*.5f,height*.3f+25f),400) }
+        assertEquals("A short pull must not load",15,session.visibleMessageLimit)
+        ui.onNodeWithTag("message-pull-110").assertIsDisplayed()
         shot("history-pull-before")
         list.performTouchInput { down(Offset(width*.5f,80f)); moveBy(Offset(0f,height*.1f),16); moveBy(Offset(0f,height*.3f),180) }
         assertEquals("Holding a pull must not load",15,session.visibleMessageLimit)
         list.performTouchInput { up() }
         ui.waitUntil(10_000) { session.visibleMessageLimit==75 }
         assertEquals(original,session.messages)
-        ui.onNodeWithTag("message-pull-105").assertIsDisplayed()
+        // 125 messages minus the initial 15: the first visible message
+        // before loading earlier history must remain on screen.
+        ui.onNodeWithTag("message-pull-110").assertIsDisplayed()
         shot("history-pull-after-anchor")
     }
     @Test fun latestReadPreservesEarlierPrefixAndExhaustedCursorUntilDifferentTarget() {
@@ -437,11 +451,17 @@ class MobileReadTest {
     }
     @Test fun sharedSchemaAndProviderSpecificMachineIdentity() {
         val vectors=JSONObject(InstrumentationRegistry.getInstrumentation().context.assets.open("state-v1.json").bufferedReader().use { it.readText() }).getJSONArray("toolPresentation")
+        val englishCopy=NativeL10n(activity,"en")
+        val native=object: ToolPresentationText {
+            override val english=true
+            override fun text(key: String)=englishCopy.tr(key)
+        }
         for(index in 0 until vectors.length()) {
             val test=vectors.getJSONObject(index); val messages=test.getJSONArray("messages").objects().map { HostReadCodec.message(it).timelineMessage() }
+            val localized=test.optString("locale")=="en"
             val actual=when(test.getString("operation")) {
-                "summary"->ToolPresentation.summary(messages)
-                "title"->ToolPresentation.title(messages.single(),test.getBoolean("flag"))
+                "summary"->if(localized)ToolPresentation.localizedSummary(messages,native) else ToolPresentation.summary(messages)
+                "title"->if(localized)ToolPresentation.localizedTitle(messages.single(),test.getBoolean("flag"),native) else ToolPresentation.title(messages.single(),test.getBoolean("flag"))
                 "compaction"->ToolPresentation.compaction(test.optional("value"),test.getBoolean("flag"))
                 "status"->ToolPresentation.status(test.optional("value"))
                 "style"->ToolPresentation.style(test.optional("value")).let { "${it.category}|${it.verb}|${it.detailTitle}" }

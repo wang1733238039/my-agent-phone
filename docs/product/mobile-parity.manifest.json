@@ -26652,6 +26652,41 @@
         "apps/web/tools/my-host-grant-interop.mjs": "cfac80194a88478a5f0a2ad758a0842f0ea6d7af7cbad9c349329a7421e3722e",
         "scripts/mobile/android-acceptance.mjs": "809a49b8f38c5849cd4781e822ca7ad1526b7bd744027fd5ca8073a41858e0eb"
       }
+    },
+    {
+      "id": "my-host-phone-entry-and-regression-20261229",
+      "baseCommit": "d6cbbf1",
+      "features": [
+        "F03",
+        "F04",
+        "F17",
+        "F26",
+        "F43",
+        "F44",
+        "F61"
+      ],
+      "summary": "Android 新增电脑默认打开 My Host，旧连接可手动选择，已有电脑按原方式编辑。更新 Android 连接、回执、工具文案和原生场景测试；iOS 只调整预读取消测试的同步条件，不修改应用。未代表真机或正式环境验收。",
+      "files": {
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileDiscoveryTest.kt": "a3ebea1352b0d6e2cb073d658a5916dc48bc6d337fd50a208e470fe1497b7291",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileFoundationTest.kt": "a3faf3e4ddc820571e8a2da920aeb229887f4634264ffd8510b891b79c2cbedc",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileNavigationCopyTest.kt": "23657ea7941abfcb8e482e7bf6492ea764153f658f8c681825fed53b7ba19a60",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobilePrivateConnectionLiveTest.kt": "f3cba8c2467c3d3545db3119634aaad9a9619350af52fb338ed35ef8fcb58c12",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobilePrivateConnectionProcessRestartTest.kt": "71a78e3b5097968b51cbebc66d2ce7372d33d390d5d362ef8bcada49f7b7a47e",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobilePrivateConnectionUiTest.kt": "d21d144e8d3088def89f5ce4bdaee26f264de3f70179fb361f07669051efefa8",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileReadTest.kt": "74b13cb905a8eedafe3d07ff52b0b2987ff15f1abbdc70b9aea30765174d3085",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileRealReadTest.kt": "1b86bae1c00612f41ce98d488b5d1957b312db343c6b718d8e53b889340ec3b2",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileSettingsRowTest.kt": "17764a317490e0a39e131e57f31db641c54444326e5a473a43a1ecfc4ac4778c",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/MobileStateTest.kt": "453f2df80b9f6ed66155cf361c3441e4e9c60633630c54ef952af4a422392903",
+        "apps/android/src/androidTest/kotlin/com/agenthub/android/NativeEasyWorkPairingCopyTest.kt": "77fc7fd56ba119aca79ee7f86dc6949e925e9b40941e0535f72ee1e959b8823b",
+        "apps/android/src/main/kotlin/com/agenthub/android/AgentHubApp.kt": "0f9bfab66a425e2faf70b22b5113578c5fecaf18264ecb63701d9be005f2dda3",
+        "apps/android/src/main/kotlin/com/agenthub/android/EasyWorkConnectionPage.kt": "89d0c02b56e9f144b1bd2f7253e71f665c4b0539e5493bebc205c9b982a5463e",
+        "apps/android/src/main/kotlin/com/agenthub/android/MyHostPhoneConnectionPage.kt": "b5a83cf41b19b9cef6bdbcd0b3457188e0a7284a6c171cf216a608f27cfb2d76",
+        "apps/android/src/main/kotlin/com/agenthub/android/NativeSheets.kt": "ec9cacf9933ceecedd46aec0b92797b649a426bb88a8f001f55101806362f586",
+        "apps/ios/Tests/DesktopSuggestionReadAheadSmoke.swift": "aa64ad2e514b7c1b510c0e0ec78a285863c09668075cb31fc173ae3d17f75259",
+        "scripts/mobile/android-acceptance.mjs": "4f230ab53df6f05c4ddaae721beb943251f4b85ba595176cabaebf20b7915b9a",
+        "scripts/mobile/android-camera-acceptance.mjs": "6fae227295629eb3dd2ee2afec16b30e32da641fd4e081e793096a6abbd78118",
+        "scripts/mobile/android-workspace-ui-acceptance.mjs": "c106aad0ae93903f4596b269677a7c5f6203bb8ceb7be4f5a182d96071853534"
+      }
     }
   ]
 }

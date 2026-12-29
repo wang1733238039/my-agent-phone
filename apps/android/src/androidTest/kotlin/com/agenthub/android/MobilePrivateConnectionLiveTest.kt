@@ -70,7 +70,7 @@ class MobilePrivateConnectionLiveTest {
         holder.value=MobileSession(store)
         ui.setContent { key(holder.value) { AgentHubApp(session) } }
         ui.runOnIdle { session.resetAcceptance();session.discovery=CodexHostDiscovery(InstrumentationRegistry.getInstrumentation().targetContext,session,store);session.discovery!!.start() }
-        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick()
+        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick()
         var bonjour=true
         try { ui.waitUntil(25_000) { session.discovery!!.hosts.any { it.id==id && it.reachable } } }
         catch(failure: ComposeTimeoutException) {
@@ -112,7 +112,7 @@ class MobilePrivateConnectionLiveTest {
         assertEquals("UM04_REOPEN_DRAFT_$marker",session.text)
         ui.runOnIdle { session.discovery=CodexHostDiscovery(InstrumentationRegistry.getInstrumentation().targetContext,session,store);session.discovery!!.start() }
         if(!bonjour) ui.runOnIdle { session.discovery!!.offerHint(restarted.getString("endpoint"),id,fixture.getString("name")) }
-        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick()
+        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick()
         ui.waitUntil(45_000) { session.discovery!!.hosts.any { it.id==id && it.reachable } }
         ui.onNodeWithTag(row).performClick();ui.waitUntil(60_000) { !session.connectionBusy && session.selectedClient.online && !session.historyLoading }
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("sheet-clients").fetchSemanticsNodes().isNotEmpty() }

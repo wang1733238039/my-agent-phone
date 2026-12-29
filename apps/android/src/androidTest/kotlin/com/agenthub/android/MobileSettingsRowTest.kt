@@ -38,7 +38,7 @@ class MobileSettingsRowTest {
         node.assertIsDisplayed().performClick();ui.waitForIdle()
     }
     private fun settings() { tap("chat-menu");tap("open-settings") }
-    private fun add() { settings();tap("settings-add-client");tap("codex-connection-method");tap("codex-method-手动连接") }
+    private fun add() { settings();tap("settings-add-client");tap("agent-provider-codex");tap("codex-connection-method");tap("codex-method-手动连接") }
     private fun value(tag: String)=ui.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.InputText].text
     @Test fun methodLabelAndDetailKeepWholeWordsInTheNativeViewport() {
         ExecutionFixture().use { f ->

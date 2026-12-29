@@ -28,7 +28,7 @@ class MobileDiscoveryTest {
     private val session get() = ui.activity.session
     private val pairing get() = arguments.getString("discoveryPairing")!!
     @Before fun reset() { ui.runOnIdle { session.resetAcceptance() } }
-    private fun form() { ui.onNodeWithTag("client-selector").performClick(); ui.onNodeWithTag("add-client").performClick() }
+    private fun form() { ui.onNodeWithTag("client-selector").performClick(); ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick() }
     private fun method(value: String) { ui.onNodeWithTag("codex-connection-method").performClick(); ui.onNodeWithTag("codex-method-$value").performClick() }
     private fun shot(name: String) {
         ui.waitForIdle(); val instrumentation=InstrumentationRegistry.getInstrumentation()
@@ -177,6 +177,7 @@ class MobileDiscoveryTest {
         ui.onNodeWithTag("connect-client").performScrollTo().performClick()
         ui.waitUntil(10_000) { session.hasClient && !session.loading }
         ui.onNodeWithTag("add-client").performScrollTo().performClick()
+        ui.onNodeWithTag("agent-provider-codex").performClick()
         ui.onNodeWithTag("codex-discovered-fixture-android-host").assertExists()
         ui.onNodeWithText("已连接").assertExists()
         shot("connection-discovery-saved-client")

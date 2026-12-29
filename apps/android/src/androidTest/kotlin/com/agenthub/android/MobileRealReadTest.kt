@@ -21,6 +21,7 @@ class MobileRealReadTest {
         val session=ui.activity.session
         ui.runOnIdle { session.resetAcceptance() }
         ui.onNodeWithTag("onboarding-add").performClick()
+        ui.onNodeWithTag("agent-provider-codex").performClick()
         ui.onNodeWithTag("codex-connection-method").performClick()
         ui.onNodeWithTag("codex-method-手动连接").performClick()
         ui.onNodeWithTag("client-name").performTextReplacement("本机只读 DEV")

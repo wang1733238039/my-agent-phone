@@ -2,7 +2,7 @@
 
 2026-12-29 MAP-PHONE-HOST-01／F03、F04、F17、F26、F43、F44、F61：网页和 Android 独立验证电脑配对码。产品目标是登录后分别授权，同一台电脑、项目和对话内容保持一致；新建先选项目或无项目，提交首条消息后才创建，子对话按桌面实际能力展示。个人与团队共用此规则。客户端按授权隔离本地草稿和回执；结果未知只查原操作号。Android 直连改名和移除仅作用于本机。
 
-当前 My Host 只提供本机回复与查单草稿。网页 HTTP 会话、Android 模拟器和授权处理代码已隔离联调；统一账号、授权目录与历史、真实跨端接力和公网/局域网接入仍待验证。iOS 保持原状。见[接口边界](../integrations/my-host-phone-bridge-v1.md)和[专项验收](../acceptance/my-host-phone-completion-audit.md)。
+Android 新增电脑默认进入 My Host，已有连接按原类型编辑。当前 My Host 只提供本机回复与查单草稿。网页 HTTP 会话、Android 模拟器和授权处理代码已隔离联调；统一账号、授权目录与历史、真实跨端接力和公网/局域网接入仍待验证。iOS 应用保持原状。见[接口边界](../integrations/my-host-phone-bridge-v1.md)和[专项验收](../acceptance/my-host-phone-completion-audit.md)。
 
 2026-11-27 F03／F04：原桌面共享目录按最近更新时间合并，投影权威运行状态并防止旧分页/晚到响应覆盖；不从目录授予控制。Android 增加 15 秒前台静默列表刷新，需要新安装生效；iOS 共用 Host 改动，真机结果独立登记。见[专项记录](../acceptance/windows-shared-sidebar-20261127.md)。
 

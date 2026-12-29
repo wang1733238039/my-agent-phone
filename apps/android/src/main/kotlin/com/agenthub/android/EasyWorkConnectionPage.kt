@@ -45,7 +45,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                 editing?.mode == "my-host-phone" -> "my-host-phone"
                 editing?.scope?.agentId != null -> editing?.scope?.agentId.orEmpty()
                 session.incomingEasyWorkLink != null -> "easywork"
-                else -> "codex"
+                editing != null -> "codex"
+                else -> "my-host-phone"
             },
         )
     }
@@ -58,7 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             val colors=MaterialTheme.colorScheme
             val providerLabel=productText("Agent 客户端")
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=16.dp).clip(RoundedCornerShape(10.dp)).background(colors.onSurface.copy(alpha=.08f)).padding(3.dp).testTag("agent-provider").selectableGroup().semantics { contentDescription=providerLabel }) {
-                listOf("codex" to "Codex","easywork" to "EasyWork","my-host-phone" to "My Host").forEach { (id,title)->
+                listOf("my-host-phone" to "My Host","codex" to "Codex","easywork" to "EasyWork").forEach { (id,title)->
                     Box(Modifier.weight(1f).heightIn(min=48.dp).clip(RoundedCornerShape(8.dp)).background(if(provider==id)colors.background else androidx.compose.ui.graphics.Color.Transparent).selectable(provider==id,enabled=!session.connectionBusy,role=Role.Tab,onClick={ if(!session.connectionBusy)provider=id }).testTag("agent-provider-$id"),contentAlignment=Alignment.Center) { Text(title,fontSize=14.sp,fontWeight=FontWeight.Medium) }
                 }
             }

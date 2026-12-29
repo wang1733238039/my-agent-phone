@@ -58,7 +58,7 @@ class MobileNavigationCopyTest {
     @Test fun connectionMethodsAndFieldsKeepLiteralUnsubmittedValues() {
         ExecutionFixture().use { f ->
             connect(f);val original=session.selectedClient;val draft=session.text
-            ui.onNodeWithTag("chat-menu").performClick();tap("open-settings");tap("settings-add-client")
+            ui.onNodeWithTag("chat-menu").performClick();tap("open-settings");tap("settings-add-client");tap("agent-provider-codex")
             tap("codex-connection-method");tap("codex-method-手动连接")
             ui.onNodeWithTag("client-name").performScrollTo().performTextReplacement("")
             ui.onNodeWithTag("client-address").performScrollTo().performTextReplacement("")

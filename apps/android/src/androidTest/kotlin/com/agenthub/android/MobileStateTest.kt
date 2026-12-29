@@ -62,7 +62,9 @@ class MobileStateTest {
 
     @Test fun unknownReceiptsRemainQueryable() {
         for (test in vectors.getJSONArray("receipts").objects()) {
-            val receipts = test.getJSONArray("receipts").objects().map { ReceiptState(it.getString("id"), it.getString("state"), it.text("supersededByTurnId")) }
+            val receipts = test.getJSONArray("receipts").objects().map {
+                ReceiptState(it.getString("id"), it.getString("state"), it.text("supersededByTurnId"), it.text("queueSyncError"))
+            }
             val expected = test.getJSONArray("expected").let { a -> (0 until a.length()).map { a.getInt(it) } }
             assertEquals(test.getString("name"), expected, SessionPolicies.noticeIndices(receipts, test.getJSONArray("dismissed").strings(), test.text("pendingId")))
         }

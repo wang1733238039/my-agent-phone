@@ -246,7 +246,7 @@ import com.agenthub.core.*
             if(session.hasClient && session.selectedClient.isConnecting) CircularProgressIndicator(Modifier.size(12.dp).testTag("client-connecting"),strokeWidth=1.5.dp)
             else Box(Modifier.size(6.dp).clip(CircleShape).background(if(session.hasClient && session.selectedClient.online) Color(0xFF34C759) else colors.secondary))
             Column(Modifier.weight(1f,false),verticalArrangement=Arrangement.spacedBy(1.dp)) {
-                Text(if(session.hasClient) session.selectedClient.name else productText("添加电脑"),fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(if(session.hasClient) session.selectedClient.name else productText("电脑"),fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                 val project=session.draftProject ?: session.projects.firstOrNull { p -> session.threads.firstOrNull { it.id==session.selectedThread }?.belongs(p)==true }
                 if(project!=null) Text(project.name,fontSize=10.sp,color=colors.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
@@ -315,8 +315,8 @@ import com.agenthub.core.*
     Column(Modifier.fillMaxSize().testTag("onboarding"),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         ProductIcon("laptop",Modifier.size(36.dp),colors.onSurfaceVariant)
         Text(productText("把电脑上的工作带在身边"),Modifier.padding(top=18.dp),fontSize=20.sp,fontWeight=FontWeight.Medium)
-        Text(productText("切换客户端，查看项目和对话。"),Modifier.padding(top=12.dp),fontSize=14.sp,color=colors.onSurfaceVariant)
-        Button(onClick=add,shape=RoundedCornerShape(24.dp),modifier=Modifier.padding(top=16.dp).testTag("onboarding-add")) { Text(productText("添加客户端")) }
+        Text(productText("设备尚未配对，请在电脑上确认授权"),Modifier.padding(top=12.dp),fontSize=14.sp,color=colors.onSurfaceVariant)
+        Button(onClick=add,shape=RoundedCornerShape(24.dp),modifier=Modifier.padding(top=16.dp).testTag("onboarding-add")) { Text(productText("添加电脑")) }
     }
 }
 @Composable private fun Composer(session: MobileSession,interactive: Boolean,onAttachmentPreview: (Boolean)->Unit,onFocus: (Boolean) -> Unit) {

@@ -145,7 +145,8 @@ try {
   call('install', '-r', '-t', apk);
   call('shell', 'pm', 'clear', pkg);
   call('shell', 'am', 'start', '-W', '-n', pkg + '/com.agenthub.android.MainActivity');
-  await click((n) => n.text === '添加客户端');
+  await click((n) => n.text === '添加电脑');
+  await click((n) => n.text === 'Codex');
   await click((n) => n.text === '连接方式');
   await click((n) => n.text === '手动连接');
   await click((n) => n.class === 'android.widget.EditText' && n.text.startsWith('http'));

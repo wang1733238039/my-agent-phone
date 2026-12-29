@@ -58,7 +58,7 @@ class MobilePrivateConnectionUiTest {
         ui.setContent { key(holder.value) { AgentHubApp(session) } }
         ui.runOnIdle { session.resetAcceptance();session.discovery=CodexHostDiscovery(InstrumentationRegistry.getInstrumentation().targetContext,session,store);session.discovery!!.start() }
     }
-    private fun form() { ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick() }
+    private fun form() { ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick() }
     private fun offer() {
         ui.runOnIdle { session.discovery!!.offerHint(endpoint,id,"UM04 isolated computer") }
         ui.waitUntil(15_000) { ui.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
@@ -103,7 +103,7 @@ class MobilePrivateConnectionUiTest {
         ui.onNodeWithTag(tag).assertIsEnabled();assertEquals(0,postCount());assertFalse(session.hasClient);shot("discovered-before-explicit-click")
         ui.onNodeWithTag(tag).performClick();authorize();ui.waitUntil(20_000) { session.hasClient && !session.connectionBusy }
         assertEquals(1,postCount());assertNotNull(session.selectedClient.codexDirect)
-        ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("$tag-connected",useUnmergedTree=true).assertExists()
+        ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick();ui.onNodeWithTag("$tag-connected",useUnmergedTree=true).assertExists()
         ui.onNodeWithText("已连接").assertExists();assertEquals(1,postCount());shot("explicit-connected-check")
     }
     @Test fun pendingClaimDisablesRepeatedClickAndCancel() {
@@ -128,7 +128,7 @@ class MobilePrivateConnectionUiTest {
     }
     @Test fun foregroundGenerationDropsTransientRowsAndKeepsVerifiedClientWithoutClaim() {
         show();form();offer();ui.onNodeWithTag(tag).performClick();authorize();ui.waitUntil(20_000) { session.hasClient && !session.connectionBusy }
-        val key=store.token(id);ui.onNodeWithTag("add-client").performClick()
+        val key=store.token(id);ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick()
         ui.runOnIdle {
             session.discovery!!.offerHint(endpoint,"untrusted-transient-host","Transient address hint")
             assertTrue(session.discovery!!.hosts.any { it.id=="untrusted-transient-host" })

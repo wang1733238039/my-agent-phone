@@ -60,7 +60,7 @@ class MobilePrivateConnectionProcessRestartTest {
             androidx.test.espresso.Espresso.closeSoftKeyboard()
             ui.waitUntil(10_000) { store.metadata()?.optJSONObject("drafts")?.toString()?.contains(draft)==true }
         } else { assertEquals(draft,session.text);ui.onNodeWithTag("message-input").assertTextEquals(draft) }
-        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick()
+        ui.onNodeWithTag("client-selector").performClick();ui.onNodeWithTag("add-client").performClick();ui.onNodeWithTag("agent-provider-codex").performClick()
         ui.onNodeWithTag("codex-discovered-$id-connected",useUnmergedTree=true).assertExists()
         val run=args.getString("privateReopenRun")!!;require(run.matches(Regex("[a-f0-9-]+")))
         val dir=File(context.getExternalFilesDir(null),"acceptance/UM04-reopen/$run").apply { mkdirs() }

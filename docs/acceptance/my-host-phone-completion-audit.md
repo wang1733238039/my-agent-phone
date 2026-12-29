@@ -12,11 +12,12 @@
 | `pnpm check:web`、`pnpm typecheck`、`pnpm lint` | 通过 | JS 语法、工作区类型任务、静态检查 |
 | `pnpm check:mobile-parity` | 通过，76 项定义 | 变更摘要、源码、页面、场景和生成表对应关系，非 76 项产品实测 |
 | Android JVM、APK | 44/44，无跳过，debug 和 AndroidTest 构建通过 | Phone 29 项、企业身份 3 项、EasyWork 4 项、更新身份 8 项 |
-| Android A1 | API 35 模拟器 6/6 | 基础界面，含配对页字段、输入联动、切换地址清码、隐藏旧凭据 |
+| Android A1 | API 35 模拟器 6/6 | 首页“添加电脑”默认打开 My Host，手动切换旧 Codex 后能返回；配对页输入联动、切换地址清码、隐藏旧凭据 |
+| Android A3 | API 35 模拟器 47/47，含 A1 | 共享回执、连接选择、合成历史、手势和局域网发现；旧协议读取不代表 Phone 授权能读项目 |
 | 网页表单 | 本地 DOM 场景通过 | 加载实际 HTML/JS，模拟接口；错误提示、关闭清码、重复点击、配对后不可读取及禁用新建。本次未连上 Edge，未做本版视觉或触屏验收 |
 | 仅网页联调 | 通过，执行器收到 1 条 | 两个独立 HTTP 登录会话、配对与改名、SQLite 重启恢复、回执查询、撤权、退出 |
 | 网页与 Android 联调 | 原生专项 1/1，执行器共收到 2 条 | 同一合成电脑和会话，两端各提交一次。真实 My Host 源码处理授权和查单，执行器为模拟程序 |
-| 全仓 `pnpm check` | 未通过 | Windows 拒绝 `scripts/file-transfers-smoke.mjs:98` 创建符号链接（`EPERM`），后续串行步骤未执行。未改系统权限或跳过该断言。日志 `.local/phone-check-full.log` |
+| 本地全仓 `pnpm check` | Windows 未跑完 | Windows 拒绝 `scripts/file-transfers-smoke.mjs:98` 创建符号链接（`EPERM`），后续串行步骤未执行。未改系统权限或跳过该断言。日志 `.local/phone-check-full.log` |
 
 ## 联调证据如何解释
 
@@ -25,14 +26,16 @@
 3. Android 通过专用模拟器和临时 HTTPS 回环读取 `/host`、核对证书、领取授权，重建运行对象和 `MobileSession` 后从本机加密存储恢复电脑列表。检查“已配对 · 暂不可读取”。Android 使用原生适配器提交一次；网页撤权后，其原请求被拒绝，Android 仍可按自己的原编号查回同一 `turnId`。再次领取已用配对码被拒，原授权保留。
 4. 安装包清单核对：`My Agent Phone`、`com.codexmobile.personal.debug`、`0.2.1-dev`（2001）、`res/drawable/my_agent_phone.xml`。仅为本次调试包；未验证真实用户覆盖升级、签名发布或实体手机网络。
 5. 双端自动测试覆盖 HTTP 202 与正文矛盾、投递检查仍在确认、内外回执 `turnId` 冲突。都不会直接报告成功或自动重复提交。网页及 Android 领取配对码时均不发送电脑管理凭据。
+6. A3 初跑发现脚本仍按 44 项计数，实际运行 47 项、通过 36 项。补齐回执和语言字段、滚动到可见控件并接通模拟器虚拟 Wi-Fi 后为 46/47。下拉历史测试改为确认滑动起点和原首条消息位置，重跑完整 47 项通过。未跳过测试，未使用真实桌面历史。兼容旧连接的真机、重启、扫码脚本只更新入口选择，未做实体机验收。
 
 ## 本地原始报告
 
 以下路径相对活动仓，均在忽略目录，未提交个人数据。复测命令见[接入说明](../integrations/my-host-phone-bridge-v1.md)。更换输入或安装包后需重新验收。
 
-- A1：`.local/mobile-acceptance/A1/android-emulator-5586-1798530531216/report.json`；源码摘要 `8c3ba5f36f0623150b4fdd95135c9f68a4ef71075b917b5c3baeeacf40da234f`。
-- debug APK SHA-256：`06d54269cd4d01f73a8db586a3543e93984a07ccff0156c4480e5d6529893b84`；测试 APK SHA-256：`e5712476920eef3af64f47f8ba303ba2bbb16e0facca7489d5f8a8e6114c9df5`。
-- 网页：`.local/mobile-acceptance/phone-grant/1798530602617.json`；网页与 Android：`.local/mobile-acceptance/phone-grant/1798530618825.json`。后者已从模拟器读取两个已安装 APK 的摘要，与上述构建文件一致。
+- A1：`.local/mobile-acceptance/A1/android-emulator-5586-1798532081010/report.json`；源码摘要 `58bb3d38c747e965cebdd7912e424babe2cbd1e22ff7cf15b0e65e570b6b4808`。
+- A3：`.local/mobile-acceptance/A3/android-emulator-5586-1798532172093/report.json`，与 A1 的源码、调试包和测试包摘要均一致。合成读取 53 次、发现 20 次，均未发送写入请求。
+- debug APK SHA-256：`84164ed31a3a9aacf552b44d9902d676b17b6cfda7c73cff39bc387207b83014`；测试 APK SHA-256：`ff2380c580243181a02fd70828b57dd00ae91b5b812cce15d0f81d8c2da5bb12`。
+- 网页：`.local/mobile-acceptance/phone-grant/1798530602617.json`；网页与 Android：`.local/mobile-acceptance/phone-grant/1798532280749.json`。后者已从模拟器读取两个已安装 APK 的摘要，与上述构建文件一致。
 - Android 单元测试 XML：`.build/native/android/test-results/testDebugUnitTest/`。网页测试：`.local/map-web-receipts.log`。本地 DOM 辅助验证：`.local/phone-dom/check.mjs`。
 
 历史参考：[12 月 28 日隔离测试](my-host-phone-integration-20261228.md)使用旧合成通道。My Host 自有两份测试曾在本机 `dist` 和模拟执行器下通过 11 项，未建立该构建与当前源码的一一对应。以上均不计为本次正式链路验收。
@@ -46,4 +49,4 @@
 | 真实通信 | 电脑主动连接茄子 HTTPS/WSS 业务通道；Android 真机走受信局域网发现与配对。核对断线、恢复和证书变化；不能用管理员凭据或旧设备票代替 |
 | 真实执行与更新 | 网页和 Android 轮流发送，在真实桌面核对每条只执行一次，断线查回原回执，撤销一端不影响另一端；再完成公网部署验证、原安装覆盖升级和回滚检查 |
 
-My Host 暂无冻结版本及上述接口交付日期。网页登录只验证本地账号，Android 尚无统一账号登录。不能据当前隔离结果宣布新系统已可日常使用。iOS 本轮保留原状。
+My Host 暂无冻结版本及上述接口交付日期。网页登录只验证本地账号，Android 尚无统一账号登录。不能据当前隔离结果宣布新系统已可日常使用。iOS 应用保持原状；仅将 GitHub `d6cbbf1` 检查中 `DesktopSuggestionReadAheadSmoke.swift` 失败的固定等待改为核对实际请求启动与取消回调，macOS 结果以相应提交的 CI 为准。
